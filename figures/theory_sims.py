@@ -10,20 +10,22 @@ from scipy.optimize import linear_sum_assignment
 from scipy.special import logsumexp
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, '..', 'src'))
-from birkhoffadam import bkopt
+from oddsadam import bkopt
 
 torch.set_default_dtype(torch.float64)
 rng = np.random.default_rng(0)
+B1 = 0.0        # beta1 of OddsAdam, as in the experiments; the other adaptive methods keep beta1 = 0.9
+B2 = 0.999
 out = {}
 
 # (a) linear assignment with deterministic costs -------------------------------------------------------------
-n, K, iters, every = 12, 20, 600, 10
+n, K, iters, every = 12, 20, 1000, 10
 costs = [torch.tensor(rng.random((n, n))) for _ in range(K)]
 opt_vals = []
 for C in costs:
     r, c = linear_sum_assignment(C.numpy()); opt_vals.append(C[r, c].sum().item())
 curves = {}
-for name, meth, kw in [('ours', 'ours', dict(gauge='fisher')), ('ours_uniform', 'ours', dict(gauge='double')),
+for name, meth, kw in [('ours', 'ours', dict(gauge='fisher', beta1=B1)), ('ours_uniform', 'ours', dict(gauge='double', beta1=B1)),
                        ('logit_adam', 'logit_adam', {}), ('md', 'md', {})]:
     gaps = np.zeros((K, iters // every))
     for k, C in enumerate(costs):
@@ -50,7 +52,8 @@ Bm = rng.integers(0, 100, (nq, nq)); Bm = np.triu(Bm, 1); Bm = Bm + Bm.T
 A, Bm = torch.tensor(A, dtype=torch.float64), torch.tensor(Bm, dtype=torch.float64)
 steps = {}
 for name, meth, lr in [('ours', 'ours', 0.01), ('radam', 'radam', 0.01), ('radam_small', 'radam', 0.001)]:
-    o = bkopt.make(meth, torch.ones(nq), torch.ones(nq), lr=lr, sink_iters=200, sink_tol=1e-11)
+    kw = dict(beta1=B1) if meth == 'ours' else {}
+    o = bkopt.make(meth, torch.ones(nq), torch.ones(nq), lr=lr, sink_iters=200, sink_tol=1e-11, **kw)
     ch = []
     for t in range(150):
         X0 = o.X().clone()
@@ -61,7 +64,7 @@ for name, meth, lr in [('ours', 'ours', 0.01), ('radam', 'radam', 0.01), ('radam
         ch.append(float((X1.log() - X0.log()).abs().max()))
     steps[name] = ch
 out['steps'] = dict(lr=dict(ours=0.01, radam=0.01, radam_small=0.001), curves=steps,
-                    kappa=0.1 / np.sqrt(0.001 * (1 - 0.81 / 0.999)))
+                    beta1=B1, kappa=(1 - B1) / np.sqrt((1 - B2) * (1 - B1 ** 2 / B2)))
 print('steps', {k: (len(v), max(v)) for k, v in steps.items()}, flush=True)
 
 

@@ -1,5 +1,5 @@
-"""Overview figure of one BirkhoffAdam step (README and paper): panel flow in the style of the method figures of the
-series (Arial Narrow text, STIX maths, matrix grids, boxed formulas). Writes figures/overview_flow.{png,pdf}."""
+"""Overview figure of one OddsAdam step (README and paper): panel flow in the style of the method figures of the
+series (Arial Narrow text, STIX maths, matrix grids, boxed formulas). Writes output/overview_flow.{png,pdf}."""
 import json
 import os
 
@@ -171,7 +171,7 @@ matrix(25.0, 21.6, 3, 3, 2.6, 'orange', [[-1] * 3] * 3, hl=TAU, hl_col='#E4572E'
 ax.text(34.6, 26.2, r'cost $M+2$', fontsize=17, color='#C0392B', va='center')
 ax.text(34.6, 23.4, 'wrong permutation', fontsize=15, color='#C0392B', va='center')
 ax.text(56.0, 25.0, '✗', fontsize=30, color='#C0392B', ha='center', va='center', fontfamily='DejaVu Sans')
-ax.text(25.0, 19.7, r'Fisher gauge $\mathcal{P}_X(C_M)$ (ours)', fontsize=15.5, color=PAL['green'][3], va='center')
+ax.text(25.0, 19.7, r'Fisher gauge $\mathsf{P}_X(C_M)$ (ours)', fontsize=15.5, color=PAL['green'][3], va='center')
 matrix(25.0, 9.6, 3, 3, 2.6, 'green', [[-1] * 3] * 3, hl=SIG, hl_col='#2E9E52')
 ax.text(34.6, 14.2, r'cost $4$', fontsize=17, color=PAL['green'][3], va='center')
 ax.text(34.6, 11.4, 'optimal permutation', fontsize=15, color=PAL['green'][3], va='center')
@@ -191,7 +191,7 @@ ax.text(cx - 1.2, cy - 2.4, r'$\bar X$', fontsize=18, color=MATH, ha='center', v
 path = [(cx, cy), (cx + 1.6, cy - 1.6), (cx + 3.6, cy - 3.3), (cx + 5.6, cy - 4.4), (cx + 7.3, cy - 4.9), (cx + 8.6, cy - 5.1)]
 for (a0, b0), (a1, b1) in zip(path[:-1], path[1:]):
     arrow(a0, b0, a1, b1, col=PAL['green'][0], lw=2.4, ms=13, zorder=6)
-ax.text(cx + 5.2, cy - 7.6, 'dual steps', fontsize=15, color=PAL['green'][3], ha='center', va='center', zorder=6)
+ax.text(cx + 1.4, cy - 6.1, 'dual steps', fontsize=14.5, color=PAL['green'][3], ha='center', va='center', zorder=6)
 arrow(cx - 2.5, cy + 4.0, cx - 14.6, cy + 6.4, col='#E4572E', lw=2.4, ms=15, zorder=6)
 ax.text(cx - 15.4, cy + 6.6, '✗', fontsize=22, color='#C0392B', ha='center', va='center', fontfamily='DejaVu Sans', zorder=7)
 ax.add_patch(plt.Circle((cx - 2.5, cy + 4.0), 0.55, color=MATH, zorder=6))
@@ -204,9 +204,11 @@ inner(137.5, 8.5, 190.5, 35.5, 'green')
 cost = json.load(open(os.path.join(HERE, 'data', 'cost_bench.json')))['1024']
 rows = [('proj_adam', 'Projected Adam'), ('logit_adam_k20', 'Sinkhorn logits, unrolled'),
         ('radam', 'Riemannian Adam'), ('logit_adam', 'Sinkhorn logits, implicit'),
-        ('md', 'Mirror descent'), ('ours', 'BirkhoffAdam (ours)')]
+        ('md', 'Mirror descent'), ('ours', 'OddsAdam (ours)')]
+rows.sort(key=lambda r: -cost[r[0]])          # slowest first
 x_lab, x_bar0, x_bar1 = 139.5, 162.5, 180.5
-lo, hi = np.log10(100), np.log10(10000)
+lo = np.log10(min(100.0, min(cost.values()) / 1.5))
+hi = np.log10(max(cost.values()) * 1.06)          # the longest bar ends at the right edge, its label after it
 for k, (key, name) in enumerate(rows):
     y = 32.2 - k * 3.85
     ms = cost[key]

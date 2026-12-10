@@ -1,12 +1,11 @@
 #!/usr/bin/env bash
-# Smoke run: train the frozen CIFAR-10 classifier once, then recover a latent permutation of 64 patches for 20 epochs.
+# Smoke run of the runner: trains the frozen CIFAR-10 classifier once (cached in checkpoints/), then recovers a latent
+# permutation of 64 patches for 20 epochs with OddsAdam and mirror descent (10 epochs on the relaxed loss, 10
+# straight-through), next to the two reference configurations. Writes runs/quick_start/*.json.
+# Usage: bash scripts/quick_start.sh            (DEVICE=cpu bash scripts/quick_start.sh without a GPU: much slower)
 set -euo pipefail
 cd "$(dirname "$0")/.."
-export PYTHONPATH="$PWD/src${PYTHONPATH:+:$PYTHONPATH}"
 PYTHON="${PYTHON:-python}"
 DEVICE="${DEVICE:-cuda}"
-mkdir -p final/quick checkpoints
-"$PYTHON" experiments/run_unscramble.py --data cifar10 --grid 8 --method identity --device "$DEVICE" \
-  --out final/quick/identity.json
-"$PYTHON" experiments/run_unscramble.py --data cifar10 --grid 8 --method ours --lr 0.3 --epochs 20 \
-  --nfit 5000 --bs 250 --eval_every 5 --state_dtype float64 --device "$DEVICE" --out final/quick/birkhoffadam.json
+"$PYTHON" experiments/run_unscramble_multi.py --data cifar10 --grid 8 --epochs 20 --eval_every 5 --device "$DEVICE" \
+  --out_dir runs/quick_start --configs "identity:0,oracle:0,ours_nomom:0.1:hard_from=10,md:30:hard_from=10"

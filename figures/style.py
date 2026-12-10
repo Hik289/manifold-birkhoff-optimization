@@ -5,7 +5,7 @@ COL = 3.25      # ICML column width (in)
 FULL = 6.75     # ICML text width (in)
 
 NAME = {
-    'ours': 'BirkhoffAdam (ours)',
+    'ours': 'OddsAdam (ours)',
     'logit_adam': 'Sinkhorn logits + Adam (exact)',
     'logit_adam_k20': 'Sinkhorn logits + Adam',
     'md': 'Mirror descent',
@@ -45,4 +45,4 @@ def setup():
 
 
 def panel_label(ax, s):
-    ax.set_title(s, loc='left', fontweight='bold', pad=3)
+    ax.set_title(s, fontsize=8, pad=3.5, fontweight='bold')

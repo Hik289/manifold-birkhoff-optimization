@@ -1,5 +1,5 @@
 <div align="center">
-  <h1>BirkhoffAdam: Adaptive Optimization of Doubly Stochastic Matrices</h1>
+  <h1>OddsAdam: Adaptive Optimization of Couplings in Odds-Ratio Coordinates</h1>
   <p>
     <a href="pyproject.toml"><img alt="Python 3.9+" src="https://img.shields.io/badge/Python-3.9%2B-3776AB.svg?logo=python&logoColor=white"></a>
     <a href="https://pytorch.org"><img alt="PyTorch 2.0+" src="https://img.shields.io/badge/PyTorch-2.0%2B-EE4C2C.svg?logo=pytorch&logoColor=white"></a>
@@ -7,7 +7,7 @@
     <a href="https://github.com/Hik289/manifold-birkhoff-optimization/actions/workflows/checks.yml"><img alt="Checks" src="https://github.com/Hik289/manifold-birkhoff-optimization/actions/workflows/checks.yml/badge.svg"></a>
     <a href="docs/ARTIFACT.md"><img alt="Artifact notes" src="https://img.shields.io/badge/Artifact-notes-8E44E8.svg"></a>
   </p>
-  <p>Official code for BirkhoffAdam, an adaptive optimizer for doubly stochastic matrices and transport plans.</p>
+  <p>Official code for OddsAdam, an adaptive optimizer for couplings: transport plans and doubly stochastic matrices.</p>
   <p align="center">
     <a href="#-method"><b>Method</b></a> &nbsp;·&nbsp;
     <a href="#-installation"><b>Installation</b></a> &nbsp;·&nbsp;
@@ -18,71 +18,82 @@
   </p>
 </div>
 
-> Adam normalizes every entry of the gradient, but on the Birkhoff polytope an entry of the gradient is defined only up
-> to row and column offsets. BirkhoffAdam fixes these offsets in the Fisher gauge, where the gradient becomes a matrix of
-> reduced costs, and runs Adam in the flat Sinkhorn chart, where momentum needs no transport and every step is an exact
-> geodesic that stays inside the polytope.
+> A coupling with margins $a$ and $b$ is a two-way contingency table. OddsAdam updates its odds ratios: it keeps the
+> table in log-linear coordinates, centres every gradient by a weighted least-squares fit of row and column effects
+> (the Fisher gauge), runs Adam on the residuals with its moments in this flat chart, and restores the margins by
+> iterative proportional fitting, that is, by warm-started Sinkhorn sweeps. Every iterate is a positive table with
+> the prescribed margins, up to the tolerance of the sweeps, whatever the step size.
 
 <p align="center">
-  <img src="assets/birkhoffadam_overview.png" width="96%" alt="One BirkhoffAdam step: the iterate lives in the Sinkhorn chart, the Euclidean gradient is centred in the Fisher gauge, Adam's moments are kept in the flat chart, and a dual step returns a new doubly stochastic matrix. Bottom: the uniform gauge converges to a wrong permutation on a 3x3 assignment problem while the Fisher gauge finds the optimum; dual steps stay inside the polytope; time per step for n = 1024.">
+  <img src="assets/overview_flow.png" width="96%" alt="One OddsAdam step in five panels: the iterate X is kept in Sinkhorn coordinates Theta, the raw Euclidean gradient G is defined up to row and column offsets, the Fisher gauge subtracts alpha plus beta to give the reduced gradient, Adam's moments m and v are kept in the flat chart, and a dual step returns the next coupling; an arrow loops back for the next iteration. Bottom row: on a 3 x 3 assignment cost the uniform gauge ends at a wrong permutation while the Fisher gauge ends at the optimal one; dual steps stay inside the Birkhoff polytope while a Euclidean step leaves it; bars of the time of one step for each optimizer.">
 </p>
 
 ## 📌 At A Glance
 
-| Artifact review question | Entry point |
+| Question | Answer |
 | :-- | :-- |
-| **Research question** | How should an adaptive optimizer treat variables that live on the Birkhoff polytope or on a transport polytope? |
-| **Core method** | Adam on the Fisher-gauge reduced gradient in the Sinkhorn chart: feasible at every step, no linear solve, no backpropagation through Sinkhorn sweeps. |
-| **Included artifacts** | Installable optimizer package with six baselines, experiment and pilot scripts, the result files of every run, figure scripts, tests. |
+| **Problem** | Minimize a differentiable loss over couplings $X\in\mathcal U(a,b)$: contingency tables with fixed margins, doubly stochastic matrices for $a=b=\mathbf 1$. |
+| **Method** | Adam on the Fisher-gauge reduced gradient in odds-ratio (Sinkhorn) coordinates, with moments kept in the flat chart and dual steps computed by warm-started Sinkhorn sweeps. |
+| **Package** | `from oddsadam import OddsAdam`; every baseline of the paper through `oddsadam.make(name, a, b, ...)`. |
+| **Experiments** | Recovering latent patch permutations for frozen classifiers: one runner, the exact job list of the final runs, a load-aware queue. |
 | **Fast validation** | `python -m pytest tests -q` |
-| **Paper-scale reproduction** | `bash scripts/reproduce_paper.sh` and `bash scripts/reproduce_figures.sh` |
+| **Paper-scale reproduction** | `bash scripts/reproduce_paper.sh`, then `bash scripts/reproduce_figures.sh` |
 
 ## 🧩 Method
 
-The variable lives on the transport manifold, the interior of the transport polytope; for $a=b=\mathbf 1$ it is the set of
-positive doubly stochastic matrices:
+**The problem.** The variable is a coupling with positive margins $a\in\mathbb R^m$ and $b\in\mathbb R^n$ of equal sum
+$s$:
 
 ```math
 \mathcal U(a,b)=\{X\in\mathbb R^{m\times n}:\ X>0,\ X\mathbf 1=a,\ X^\top\mathbf 1=b\}.
 ```
 
-BirkhoffAdam uses the Fisher metric $g_X(U,V)=\sum_{ij}U_{ij}V_{ij}/X_{ij}$ and the Sinkhorn chart
-$\Phi(\Theta)=S(\exp\Theta)$, where $S$ is Sinkhorn scaling and $\Theta$ has zero row and column sums. In this chart the
-dual connection of information geometry is flat, so Adam's moments can be stored as plain matrices.
+Read statistically, $X$ is a two-way contingency table whose row and column margins are fixed. For $a=b=\mathbf 1$ it
+is a doubly stochastic matrix, the usual relaxation of a permutation; the vertices of the polytope are then the
+permutation matrices, and a learned $X$ is rounded to a permutation by the Hungarian method.
 
-**Fisher gauge.** A Euclidean gradient $G$ is defined only up to row and column offsets $\alpha\oplus\beta$. The
-reduced gradient is the representative whose $X$-weighted row and column sums vanish:
+**Odds-ratio coordinates.** Every table in $\mathcal U(a,b)$ follows the saturated log-linear model
 
 ```math
-\widehat G=G-\alpha\oplus\beta,\qquad \sum_j X_{ij}\widehat G_{ij}=0\ \ \text{for every } i,\qquad \sum_i X_{ij}\widehat G_{ij}=0\ \ \text{for every } j.
+\log X_{ij}=\mu+\alpha_i+\beta_j+\Theta_{ij},\qquad \Theta\mathbf 1=0,\quad \Theta^\top\mathbf 1=0 .
 ```
 
-$X\odot\widehat G$ is the Riemannian gradient, and for a linear cost $\widehat G$ is a matrix of reduced costs of the
-assignment problem. The potentials are computed by a few warm-started sweeps of alternating weighted centring, which
-converge at the rate $\sigma_2(X)^2$ per sweep.
+The interaction terms $\Theta$ are the Sinkhorn coordinates of $X$: $\Theta_{ij}$ is the average of the log odds
+ratios $\log\big(X_{ij}X_{kl}/(X_{il}X_{kj})\big)$ of cell $(i,j)$ against all cells $(k,l)$, and $X=S(\exp\Theta)$,
+where Sinkhorn scaling $S$ is iterative proportional fitting: it fits the margins and keeps every odds ratio. The
+Fisher metric $g_X(U,V)=\sum_{ij}U_{ij}V_{ij}/X_{ij}$ is, up to the factor $s$, the Fisher information of the cell
+probabilities $X/s$, and in these coordinates its dual connection is flat: Adam's moments can be stored as plain
+matrices without any transport, and a step in $\Theta$ is an exact geodesic of the dual connection.
 
-**Update.** Adam runs on the reduced gradient, and the step is the exact geodesic of the dual connection:
+**The Fisher gauge.** A Euclidean gradient $G=\nabla f(X)$ is defined only up to row and column effects
+$\alpha\oplus\beta$, with entries $\alpha_i+\beta_j$, because such offsets change the loss along no direction that
+keeps the margins. The Fisher gauge fixes them by a weighted least-squares fit of row and column main effects to $G$
+with cell weights $X_{ij}$; the reduced gradient is the matrix of weighted residuals,
+
+```math
+\widehat G=G-\alpha\oplus\beta,\qquad \sum_j X_{ij}\widehat G_{ij}=0\ \ \text{for every } i,\qquad \sum_i X_{ij}\widehat G_{ij}=0\ \ \text{for every } j .
+```
+
+These are the normal equations of the fit. $X\odot\widehat G$ is the Riemannian gradient, and for a linear loss
+$\langle C,X\rangle$ near a permutation, $\widehat G$ is the matrix of reduced costs of the assignment problem.
+OddsAdam solves the normal equations approximately, by a few warm-started sweeps of alternating weighted centring
+(block Gauss–Seidel), never by a linear solve.
+
+**One step of OddsAdam.** Adam runs on the Fisher-gauge reduced gradient, with its moments kept in the flat chart,
+and the dual step is computed by warm-started log-domain Sinkhorn sweeps:
 
 ```math
 \begin{aligned}
-m_t&=\beta_1m_{t-1}+(1-\beta_1)\widehat G_t, \qquad v_t=\beta_2v_{t-1}+(1-\beta_2)\widehat G_t\odot\widehat G_t,\\
-u_t&=\hat m_t\oslash\big(\sqrt{\hat v_t}+\epsilon\big), \qquad X_{t+1}=S\big(X_t\odot\exp(-\eta_t u_t)\big).
+\text{(i) reduced gradient:}\quad & \widehat G_t=G_t-\alpha\oplus\beta,\\
+\text{(ii) Adam moments:}\quad & m_t=\beta_1m_{t-1}+(1-\beta_1)\widehat G_t,\qquad v_t=\beta_2v_{t-1}+(1-\beta_2)\,\widehat G_t\odot\widehat G_t,\qquad u_t=\hat m_t\oslash\big(\sqrt{\hat v_t}+\epsilon\big),\\
+\text{(iii) dual step:}\quad & \Theta_{t+1}=\mathsf C(\Theta_t-\eta_t u_t),\qquad X_{t+1}=S(\exp\Theta_{t+1}),
 \end{aligned}
 ```
 
-Every iterate is feasible for every step size, and one step changes each cross-ratio $X_{ij}X_{kl}/(X_{il}X_{kj})$ by at
-most a factor $e^{4\kappa\eta_t}$, where $\kappa$ bounds the entries of Adam's direction.
-
-**What the theory says.**
-
-| Topic | Result |
-| :-- | :-- |
-| Chart | The Sinkhorn chart is a global flat chart; the step is an exact dual geodesic. |
-| Curvature | The sectional curvature lies between $-1/(a_{\min}\mathrm{gap})$ and $1/(2a_{\min}\mathrm{gap})$ and is unbounded below near permutations. |
-| Gauge | In the uniform gauge, normalized steps can converge to a permutation of arbitrarily large cost; in the Fisher gauge they descend and avoid every permutation that one swap improves. |
-| Steps | Each entry changes by at most a factor $e^{2\min(m,n)\kappa\eta_t}$ per step; momentum moved by projection transport gives unbounded steps. |
-| Convergence | For stochastic nonconvex objectives, the squared Fisher norm of the Riemannian gradient at a random iterate is $O(T^{-1/2}\log T)$. |
-| Learning | A sharp doubly stochastic layer adds $\sqrt{\log n!}$ to the complexity of the network that reads it. |
+where $\mathsf C$ removes the row and column means. OddsAdam never transports a moment, never solves a linear system
+and never backpropagates through Sinkhorn sweeps, and $X_{t+1}$ lies in $\mathcal U(a,b)$, up to the tolerance of
+the sweeps, for every step size. Its defaults are those of the paper: $\beta_1=0$, $\beta_2=0.999$, $\epsilon=10^{-8}$, three warm-started centring sweeps
+and ten warm-started log-domain Sinkhorn sweeps per step.
 
 ## 💻 Installation
 
@@ -97,81 +108,208 @@ python -m pip install -e .
 python -m pip install -r requirements.txt
 ```
 
-The optimizer needs only PyTorch, NumPy and SciPy (`pip install -e .`). The full `requirements.txt` adds Matplotlib,
-torchvision and pytest for the experiments, figures and tests.
+The optimizer itself needs only PyTorch; `pip install -e .` also installs NumPy and SciPy, which the examples use.
+The full `requirements.txt` adds Matplotlib, torchvision and pytest for the experiments, figures and tests.
 
 ## 🚀 Quick Start
 
+A random linear assignment problem, solved over doubly stochastic matrices and rounded to a permutation:
+
 ```python
 import torch
-from birkhoffadam import BirkhoffAdam
+from scipy.optimize import linear_sum_assignment
+from oddsadam import OddsAdam
 
 torch.set_default_dtype(torch.float64)
-n = 64
-a = torch.ones(n)                       # row marginals
-b = torch.ones(n)                       # column marginals (same total mass)
-opt = BirkhoffAdam(a, b, lr=0.1)        # starts at the barycentre a b^T / n
-
+n = 50
+C = torch.rand(n, n)                                    # costs of a random linear assignment problem
+opt = OddsAdam(torch.ones(n), torch.ones(n), lr=0.1)    # margins a = b = 1, start at the barycentre
 for step in range(1000):
     X = opt.X().clone().requires_grad_(True)
-    loss = my_loss(X)                   # any differentiable function of the doubly stochastic matrix
-    loss.backward()
-    opt.step(X.grad)                    # any Euclidean gradient: the gauge is fixed inside the optimizer
-X = opt.X()                             # round with scipy.optimize.linear_sum_assignment(-X) if a permutation is needed
+    (C * X).sum().backward()                            # any differentiable loss of X
+    opt.step(X.grad)                                    # any Euclidean gradient: the gauge is fixed inside
+row, col = linear_sum_assignment(-opt.X().numpy())      # round X to a permutation (Hungarian method)
+print('rounded cost', C[row, col].sum().item(), 'optimal cost', C[linear_sum_assignment(C.numpy())].sum().item())
 ```
 
-`birkhoffadam.make(name, a, b, lr=...)` builds the baselines under the names `md` (mirror descent), `mdm` (with
-momentum), `logit_adam` (Adam on Sinkhorn logits, implicit gradient), `logit_adam_k20` (20 unrolled sweeps), `radam`
-(Riemannian Adam) and `proj_adam` (projected Adam).
+`OddsAdam(a, b, lr)` accepts any positive margins with equal sums and keeps its state in the dtype and on the device
+of `a` and `b`. `opt.X()` is the current coupling and `opt.step(G)` takes the Euclidean gradient at `opt.X()`.
+
+**Baselines.** `oddsadam.make(name, a, b, lr=..., **kw)` builds every optimizer of the experiments by its registry
+name, with the same interface; keyword arguments go to its constructor. The experiments pass `sink_iters=10,
+sink_tol=1e-9` to every method and keep every optimizer state in double precision.
+
+| `name` | Method |
+| :-- | :-- |
+| `ours_nomom` | OddsAdam as run in the experiments; `OddsAdam(a, b, lr)` performs the same updates |
+| `proj_adam` | Projected Adam: Adam on $X$, Euclidean projection onto the polytope by Dykstra's algorithm |
+| `radam` | Riemannian Adam: Fisher metric, scalar second moment, projection transport, Sinkhorn retraction |
+| `md` | Mirror descent: $X\leftarrow S(X\odot e^{-\eta G})$ |
+| `mdm` | Mirror descent + momentum in the dual coordinates |
+| `logit_adam_k20` | Sinkhorn logits, unrolled: Adam on logits $W$, gradient through 20 Sinkhorn sweeps unrolled from scratch |
+| `gumbel_sinkhorn` | Gumbel–Sinkhorn: the same with fresh Gumbel noise on the logits; the loss is evaluated at `opt.forward_X()` |
+| `logit_adam` | Sinkhorn logits, implicit: Adam on logits with the exact implicit gradient $X\odot\widehat G$ |
+
+The ablation variants are `ours` (momentum $\beta_1=0.9$ in the chart), `ours_rgm` (re-gauged momentum),
+`ours_uniform` (uniform gauge), `ours_target` (centring with the target margins), `ours_exact` (Fisher gauge by an exact
+linear solve), `ours_fact` (factored second moment) and `eradam` (scalar second moment); the job list passes
+`beta1=0` to the variants that keep $\beta_1=0$. It also holds two jobs of an earlier exact solve
+(`ours_exactgauge`, which divides by the target margins) that were stopped early and are not reported.
 
 ## 📊 Results
 
-Every optimizer of the doubly stochastic variables runs for 2000 epochs from the barycentre, with its step size chosen
-on a validation split from a grid of three values. Accuracies are test accuracies after the learned matrix is rounded
-to a permutation by the Hungarian method; bold marks the best optimizer in each column.
+**Recovering latent patch permutations.** A convolutional classifier is trained on clean images and frozen. Every
+image is cut into $n$ patches and shuffled by one hidden permutation, and each optimizer learns a doubly stochastic
+$X$ that reorders the patches before the classifier, from the classification loss alone. Every method runs for 2000
+epochs from the barycentre: on the relaxed loss $f(X_t)$ up to epoch 999 and, from epoch 1000 on, on the loss of the
+Hungarian rounding of $X_t$, with the gradient passed to $X_t$ by the straight-through estimator. Each method has four
+step sizes, of which successive halving keeps two at epoch 300, and the rounded permutation is evaluated every 50
+epochs.
 
+The table reports the test accuracy (%) of the rounded permutation at the evaluation with the best validation
+accuracy, among the evaluations of the relaxed phase (left), the objective of the theory, and among all evaluations
+of the run (right). Mean: average over the three problems. **Bold**: best method; <u>underlined</u>: best baseline;
+last row: OddsAdam minus the best baseline. Every configuration is run once.
 
-**Assignment problems.** On random linear assignment problems, the trajectory of BirkhoffAdam does not depend on the
-scale $c$ of the costs and ends closest to the optimal permutation at $c=1$. Adam on Sinkhorn logits is also scale-free
-but stalls near the vertex, and mirror descent moves at a speed proportional to $c$, so its step size must follow the
-scale of the gradients.
+<table>
+<thead>
+<tr><th rowspan="2" align="left">Method</th><th colspan="4">After the relaxed phase (epochs 1–999)</th><th colspan="4">After the whole run (epochs 1–2000)</th></tr>
+<tr><th>F-MNIST<br>n = 196</th><th>MNIST<br>n = 196</th><th>CIFAR-10<br>n = 256</th><th>Mean</th><th>F-MNIST<br>n = 196</th><th>MNIST<br>n = 196</th><th>CIFAR-10<br>n = 256</th><th>Mean</th></tr>
+</thead>
+<tbody>
+<tr><td><i>Shuffled images</i></td><td align="right">14.9</td><td align="right">12.3</td><td align="right">18.3</td><td align="right">15.2</td><td align="right">14.9</td><td align="right">12.3</td><td align="right">18.3</td><td align="right">15.2</td></tr>
+<tr><td><i>True permutation</i></td><td align="right">92.0</td><td align="right">99.2</td><td align="right">86.5</td><td align="right">92.6</td><td align="right">92.0</td><td align="right">99.2</td><td align="right">86.5</td><td align="right">92.6</td></tr>
+<tr><td>Projected Adam</td><td align="right">41.0</td><td align="right">33.1</td><td align="right"><u>60.3</u></td><td align="right">44.8</td><td align="right">58.4</td><td align="right"><b>43.2</b></td><td align="right">running</td><td align="right">running</td></tr>
+<tr><td>Riemannian Adam</td><td align="right">23.6</td><td align="right">24.9</td><td align="right">24.1</td><td align="right">24.2</td><td align="right">61.4</td><td align="right">24.9</td><td align="right">31.8</td><td align="right">39.4</td></tr>
+<tr><td>Mirror descent</td><td align="right"><u>58.2</u></td><td align="right">36.6</td><td align="right">48.4</td><td align="right">47.7</td><td align="right">63.6</td><td align="right">38.0</td><td align="right">50.5</td><td align="right">50.7</td></tr>
+<tr><td>Mirror descent + momentum</td><td align="right">55.9</td><td align="right"><b>42.7</b></td><td align="right">55.7</td><td align="right"><u>51.4</u></td><td align="right">63.5</td><td align="right">42.7</td><td align="right">59.9</td><td align="right">55.4</td></tr>
+<tr><td>Sinkhorn logits, unrolled</td><td align="right">45.4</td><td align="right">28.0</td><td align="right">52.7</td><td align="right">42.0</td><td align="right">48.7</td><td align="right">31.6</td><td align="right">54.4</td><td align="right">44.9</td></tr>
+<tr><td>Gumbel–Sinkhorn</td><td align="right">50.5</td><td align="right">32.6</td><td align="right">47.0</td><td align="right">43.4</td><td align="right"><b>68.5</b></td><td align="right">42.2</td><td align="right">47.8</td><td align="right">52.8</td></tr>
+<tr><td>Sinkhorn logits, implicit</td><td align="right">41.2</td><td align="right">27.4</td><td align="right">57.0</td><td align="right">41.9</td><td align="right">63.5</td><td align="right">38.8</td><td align="right">57.0</td><td align="right">53.1</td></tr>
+<tr><td><b>OddsAdam (ours)</b></td><td align="right"><b>65.8</b></td><td align="right">33.9</td><td align="right"><b>61.5</b></td><td align="right"><b>53.7</b></td><td align="right">67.2</td><td align="right">37.5</td><td align="right">61.5</td><td align="right">55.4</td></tr>
+<tr><td><i>Gain over the best baseline</i></td><td align="right">+7.7</td><td align="right">−8.8</td><td align="right">+1.2</td><td align="right">+2.3</td><td align="right">−1.3</td><td align="right">−5.6</td><td align="right">running</td><td align="right">running</td></tr>
+</tbody>
+</table>
+
+*running*: the runs of this cell have not finished yet (47 of 48 method–phase–setting cells are complete); the table is regenerated from the result files when they finish.
+
+**Settings with 64 patches** (whole run, same protocol). These problems are small enough that several methods find
+the hidden permutation exactly; their accuracy then equals that of the true permutation.
+
+| Method | CIFAR-10<br>n = 64 | CIFAR-100<br>n = 64 | SVHN<br>n = 64 |
+|:--|--:|--:|--:|
+| *Shuffled images* | 16.3 | 5.4 | 11.2 |
+| *True permutation* | 86.5 | 60.4 | 93.6 |
+| Projected Adam | 84.5 | **60.4** | running |
+| Riemannian Adam | 78.8 | 48.5 | running |
+| Mirror descent | 86.4 | 58.7 | 87.3 |
+| Mirror descent + momentum | 84.7 | **60.4** | 89.1 |
+| Sinkhorn logits, unrolled | **86.5** | 58.3 | running |
+| Gumbel–Sinkhorn | **86.5** | **60.4** | running |
+| Sinkhorn logits, implicit | **86.5** | 59.0 | 91.2 |
+| **OddsAdam (ours)** | **86.5** | **60.4** | 91.6 |
+| *Gain over the best baseline* | +0.0 | +0.0 | running |
+
+*running*: the runs of this cell have not finished yet (20 of 24 method–setting cells are complete); the table is regenerated from the result files when they finish.
+
+Both tables are generated by `scripts/summarize_results.py` from the result files in `results/final_v3`, with the
+selection rule of the paper in `figures/results_v3.py`; the reference rows are the runs of `results/final_v3/ref`.
+
+**Ablations.** One component of OddsAdam is changed at a time on the two largest settings, with the two step sizes
+that the full method keeps after successive halving, and each cell is selected in the same way (results in
+`results/abl_v3`, `results/wave_p1` and `results/final_v3`).
+
+| Changed component | Variant | F-MNIST<br>n = 196 | CIFAR-10<br>n = 256 |
+|:--|:--|--:|--:|
+| — | **OddsAdam (full)** | 67.2 | 61.5 |
+| Gauge | uniform gauge | 67.6 | running |
+| Gauge | target marginals in centring | 44.0 | running |
+| Gauge | exact Fisher gauge | 57.0 | running |
+| Moments | momentum β<sub>1</sub> = 0.9 in the chart | 63.3 | running |
+| Moments | re-gauged momentum β<sub>1</sub> = 0.9 | 65.6 | running |
+| Moments | factored second moment | 66.0 | running |
+| Moments | scalar second moment | 63.9 | running |
+| Protocol | relaxed loss only | 67.1 | 62.1 |
+| Protocol | straight-through from the start | 69.8 | 31.9 |
+| Closest baseline: Sinkhorn logits, implicit | β<sub>1</sub> = 0.9 | 63.5 | 57.0 |
+| Closest baseline: Sinkhorn logits, implicit | β<sub>1</sub> = 0 | 63.6 | 47.9 |
+
+*running*: the runs of this cell have not finished yet (17 of 24 cells are complete); the table is regenerated from the result files when they finish.
+
+**Training curves.**
 
 <p align="center">
-  <img src="assets/assignment_problems.png" width="92%" alt="Mass off the optimal permutation on random 12 x 12 linear assignment problems, for BirkhoffAdam, Adam on Sinkhorn logits and mirror descent, and for costs multiplied by c in {0.1, 1, 10}.">
+  <img src="assets/fig_curves_v3.png" width="96%" alt="Four line plots against the training epoch. Panels a to c: on F-MNIST and MNIST with 196 patches and on CIFAR-10 with 256 patches, the test accuracy of the rounded permutation at the evaluation with the best validation accuracy up to each epoch, over all step sizes of a method, one line per method, the straight-through half of training shaded and a dashed line at the accuracy of the true permutation. Panel d: sharpness on F-MNIST, the mean over rows of the largest entry of X, for the run that gives each method its whole-run entry.">
 </p>
-
-**Cost of one step** (milliseconds on one CPU thread, double precision, without the gradient computation):
-
-| Method | n = 64 | n = 256 | n = 1024 |
-|:--|--:|--:|--:|
-| **BirkhoffAdam (ours)** | **5.9** | **14.5** | **184** |
-| Mirror descent | 2.5 | 18.2 | 305 |
-| Sinkhorn logits, implicit gradient | 9.5 | 18.0 | 426 |
-| Sinkhorn logits, 20 unrolled sweeps | 21.4 | 110 | 1941 |
-| Riemannian Adam | 3.8 | 35.5 | 773 |
-| Projected Adam | 11.8 | 169 | 6218 |
 
 **Numerical checks of the theory.**
 
 <p align="center">
-  <img src="assets/theory_checks.png" width="96%" alt="Numerical checks of the theory: assignment gap in the uniform and Fisher gauges, size of a step, curvature against the spectral gap, and the convergence rate of alternating weighted centring.">
+  <img src="assets/fig_theory.png" width="96%" alt="Four panels: (a) assignment gap of the rounded iterate on random linear assignment problems for Adam in the uniform gauge, mirror descent, Sinkhorn logits and OddsAdam in the Fisher gauge; (b) largest entrywise log-change per step of Riemannian Adam at two step sizes and of OddsAdam on a quadratic assignment problem, with the proven bound as a dashed line; (c) mass of the iterates off the optimal permutation on random linear assignment problems for mirror descent, Adam on Sinkhorn logits with two momentum values, and OddsAdam; (d) the same for mirror descent and OddsAdam with the costs multiplied by c.">
+</p>
+
+**Geometry of the polytope.**
+
+<p align="center">
+  <img src="assets/fig_geometry.png" width="92%" alt="Two panels with log-scale vertical axes: (a) the largest and smallest sectional curvature over random tangent planes at random points of the polytope against the spectral gap, with the two proven bounds as lines; (b) the error of the Fisher gauge per alternating centring sweep for three matrices, with lines at the predicted rate sigma_2 squared.">
 </p>
 
 ## 🧪 Reproducing Experiments
 
-All scripts assume they are launched from the repository root; the shell wrappers set `PYTHONPATH=src`.
+All commands run from the repository root.
 
 ```bash
-python experiments/download_data.py          # CIFAR-10, CIFAR-100, MNIST, Fashion-MNIST under data/
-bash scripts/quick_start.sh                  # one frozen classifier, 64 shuffled patches, 20 epochs
-bash scripts/reproduce_paper.sh 0,1 2        # full pipeline on GPUs 0 and 1, two jobs per GPU
-bash scripts/reproduce_figures.sh            # figures from the saved result files
-python scripts/summarize_results.py          # main tables from results/
+python experiments/download_data.py      # CIFAR-10, CIFAR-100, SVHN, MNIST, Fashion-MNIST under data/ (torchvision)
+bash scripts/quick_start.sh              # smoke run: one frozen classifier, two optimizers, 20 epochs
+bash scripts/reproduce_paper.sh 0,1      # reference runs, then the job list on GPUs 0 and 1
 ```
 
-The pipeline trains the frozen classifiers and the networks to merge, selects one step size per method and setting
-with 50-epoch runs on a validation split, runs every method for 2000 epochs at the chosen value, and finishes with the
-ablations. Dataset instructions are in [`data/DATA_INSTRUCTIONS.md`](data/DATA_INSTRUCTIONS.md).
+**The job list.** [`experiments/jobs_final_v3.txt`](experiments/jobs_final_v3.txt) is the exact list of the final
+runs: one line per setting and method, with its four step sizes, and the ablation runs. A line reads
+`<marker.json> <command>`. The command runs
+[`experiments/run_unscramble_multi.py`](experiments/run_unscramble_multi.py), which optimizes all step sizes of a
+method side by side on the same mini-batches, applies the successive halving, and writes one result file per
+configuration into `final_v3/` (ablations: `abl_v3/`); the marker records that the job has finished. Each run reads
+the datasets from `data/` and caches its frozen classifier in `checkpoints/`; `scripts/reproduce_paper.sh` first runs
+the reference configurations of every setting (shuffled images and true permutation, into `final_v3/ref/`), which
+also trains the classifiers. [`experiments/jobs_relaxed_only.txt`](experiments/jobs_relaxed_only.txt) holds the two
+runs of the "relaxed loss only" ablation (`wave_p1/`).
+
+**The queue.** [`experiments/loadqueue.py`](experiments/loadqueue.py) starts the jobs of a list one at a time while
+the machine has room (one-minute load below `--max_load` and fewer than `--max_mine` runner processes), each on the
+GPU of `--gpus` with the least memory in use, and logs a job to `<marker>.out`. It skips the jobs whose marker reports
+done or whose log exists, so it can be restarted after an interruption; delete the log of a failed job to start it
+again.
+
+```bash
+mkdir -p final_v3 abl_v3 wave_p1
+python experiments/loadqueue.py experiments/jobs_final_v3.txt --gpus 0,1
+python experiments/loadqueue.py experiments/jobs_relaxed_only.txt --gpus 0,1
+```
+
+**Tables and figures.** Once the runs have finished, copy their result files (not the `_*.json` markers) into
+`results/` and regenerate the tables and figures:
+
+```bash
+for d in final_v3 final_v3/ref abl_v3 wave_p1; do mkdir -p results/$d; cp $d/[!_]*.json results/$d/ 2>/dev/null; done
+python scripts/summarize_results.py      # main and ablation tables (also: --results . reads the runs in place)
+bash scripts/reproduce_figures.sh        # figures and LaTeX tables of the paper into figures/output/
+```
+
+The scripts in [`figures/`](figures) are those of the paper and run from that folder. `make_results_v3.py` (main
+table, best checkpoints per phase, numbers quoted in the text), `make_ablation_v3.py`, `fig_curves_v3.py`,
+`fig_curves_all.py` and `fig_examples.py` (which also needs the CIFAR-10 test batch) read `results/` through
+`results_v3.py`. `fig_theory.py`, `fig_geometry.py`, `fig_centring.py`, `make_constants_table.py`,
+`make_cost_table.py` and `fig_overview_flow.py` read the data of the synthetic checks in `figures/data/`, which
+`theory_sims.py`, `vertex_sims.py`, `md_exact.py`, `vertex_rates.py`, `centring_sims.py` and `cost_bench.py` recompute
+(`bash scripts/reproduce_figures.sh --recompute`).
+`make_family_table.py` runs the optimizer on the 3×3 costs of the paper.
+
+**Earlier protocol.** [`experiments/legacy/`](experiments/legacy) keeps the runners of the earlier protocol, one
+configuration per process with the relaxed loss for all 2000 epochs and the step size chosen by 50-epoch runs on the
+validation split (`bash scripts/reproduce_legacy.sh`).
+
+Dataset layout: [`data/DATA_INSTRUCTIONS.md`](data/DATA_INSTRUCTIONS.md).
 
 ## ✅ Tests
 
@@ -181,51 +319,55 @@ python -m pytest tests -q
 
 The test suite checks that:
 
-- the iterates stay positive with the prescribed row and column sums;
+- `OddsAdam` has the defaults of the paper and makes the same updates as the registry entry `ours_nomom` of the experiments;
+- the iterates stay positive with the prescribed margins;
 - the reduced gradient is balanced and does not depend on the representative of the gradient;
 - alternating weighted centring meets the error bound $\sigma_2(X)^{2k-1}$ after $k$ sweeps;
-- a dual step changes every log cross-ratio exactly by the step in the chart;
-- on the 3x3 assignment problem of the paper the uniform gauge converges to the wrong permutation and the Fisher gauge finds the optimum.
+- a dual step changes every log odds ratio exactly by the step in the chart;
+- on the 3×3 assignment costs of the paper the uniform gauge converges to the wrong permutation and the Fisher gauge to the optimal one;
+- the quick-start example of this README runs;
+- the job lists contain no machine-specific path and run only registered optimizers;
+- the runner and the legacy runners complete short runs on a small synthetic dataset, and the result tables are generated from `results/`.
 
 ## 📁 Repository Structure
 
 ```text
 .
-├── src/birkhoffadam/
-│   ├── __init__.py             # BirkhoffAdam and the public API
-│   └── bkopt.py                # optimizers, Sinkhorn scaling, Fisher gauge, projections
+├── src/oddsadam/
+│   ├── __init__.py               # OddsAdam and the public API
+│   └── bkopt.py                  # all optimizers, Sinkhorn scaling, Fisher gauge, registry make(name, ...)
 ├── experiments/
-│   ├── run_unscramble.py       # recovering latent patch permutations for a frozen classifier
-│   ├── run_rebasin.py          # merging two networks by soft neuron permutations
-│   ├── make_jobs.py            # job lists of the pipeline stages
-│   ├── select_lr.py            # step size per method and setting
-│   ├── jobqueue.py             # runs job lists on GPUs
+│   ├── run_unscramble_multi.py   # recovering latent patch permutations, all step sizes of a method in one process
+│   ├── jobs_final_v3.txt         # exact job list of the final runs and the ablations
+│   ├── jobs_relaxed_only.txt     # the "relaxed loss only" ablation runs
+│   ├── loadqueue.py              # starts the jobs of a list while the machine has room
 │   ├── download_data.py
-│   └── pilots/                 # exploratory runs: quadratic assignment, jigsaw puzzles, re-basin
-├── figures/                    # figure scripts and the data of the numerical checks
-├── results/                    # result files of the selection, final and ablation runs
-├── scripts/                    # reproduction wrappers and the result tables
+│   └── legacy/                   # earlier protocol: one configuration per process
+├── figures/                      # scripts of the paper's figures and tables, data of the synthetic checks
+├── results/                      # final_v3 (main table, ref: reference runs), abl_v3 and wave_p1 (ablations)
+├── scripts/                      # summarize_results.py and the reproduction wrappers
 ├── tests/
 ├── data/DATA_INSTRUCTIONS.md
 ├── docs/ARTIFACT.md
-├── assets/                     # figures shown in this README
+├── assets/                       # figures shown in this README
 ├── pyproject.toml
 └── requirements.txt
 ```
 
 ## 🔁 Reproducibility Notes
 
-- **Release.** The optimizer, every experiment script, the figure scripts and the result files of the paper's runs are tracked here.
-- **Runs.** Each configuration was run once, with its step size chosen on a validation split; optimizer states are kept in double precision.
-- **Data.** Datasets, trained networks and intermediate outputs are not tracked; `experiments/download_data.py` and the first pipeline stage recreate them.
-- **Reporting.** Tables and figures are regenerated from the files in `results/` by `scripts/summarize_results.py` and `scripts/reproduce_figures.sh`.
+- **Release.** The optimizer, the runner with the exact job list of the final runs, the figure and table scripts of the paper and the result files of its runs are tracked here.
+- **Runs.** Every configuration was run once; all configurations of a setting see the same mini-batches, and every optimizer state is kept in double precision.
+- **Selection.** Step sizes and checkpoints are chosen on the validation split; the test split is used for nothing else.
+- **Data.** Datasets and trained classifiers are not tracked; `experiments/download_data.py` and the first run of each dataset recreate them.
+- **Reporting.** The tables of this README are generated from `results/` by `scripts/summarize_results.py`, and the figures and LaTeX tables of the paper by `scripts/reproduce_figures.sh`.
 
 ## 📝 Citation
 
 ```bibtex
-@misc{birkhoffadam2026,
-  title        = {BirkhoffAdam: Adaptive Optimization of Doubly Stochastic Matrices},
-  author       = {{BirkhoffAdam Contributors}},
+@misc{oddsadam2026,
+  title        = {OddsAdam: Adaptive Optimization of Couplings in Odds-Ratio Coordinates},
+  author       = {{OddsAdam Contributors}},
   year         = {2026},
   howpublished = {GitHub},
   url          = {https://github.com/Hik289/manifold-birkhoff-optimization}

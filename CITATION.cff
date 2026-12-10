@@ -1,8 +1,8 @@
 cff-version: 1.2.0
 message: If you use this repository, please cite it using the metadata below.
-title: 'BirkhoffAdam: Adaptive Optimization of Doubly Stochastic Matrices'
+title: 'OddsAdam: Adaptive Optimization of Couplings in Odds-Ratio Coordinates'
 type: software
 authors:
-- name: BirkhoffAdam Contributors
+- name: OddsAdam Contributors
 repository-code: https://github.com/Hik289/manifold-birkhoff-optimization
 license: MIT
