@@ -95,7 +95,8 @@ def fmt(v, c, m, B, style):
 def gain_cell(c, B):
     if not B['complete'][c]:
         return RUNNING
-    return f"{B['val'][(c, 'ours')] - B['base'][c]:+.1f}".replace('-', '−')
+    g = f"{B['val'][(c, 'ours')] - B['base'][c]:+.1f}"
+    return '±0.0' if g in ('+0.0', '-0.0') else g.replace('-', '−')
 
 
 def large_table(style):

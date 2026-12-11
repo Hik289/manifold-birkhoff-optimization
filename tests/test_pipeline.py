@@ -96,14 +96,14 @@ class TestResultTables(unittest.TestCase):
             cells = re.findall(r'<td align="right">(.*?)</td>', row)
             self.assertEqual(len(cells), 2 * (len(R.LARGE) + 1))              # two phases, settings and mean
             for c in cells:
-                self.assertRegex(c, r'^(<b>|<ins>)?([+−-]?\d+\.\d|running|diverged)(</b>|</ins>)?$')
+                self.assertRegex(c, r'^(<b>|<ins>)?([+−±-]?\d+\.\d|running|diverged)(</b>|</ins>)?$')
         rows = blocks['SMALL'].splitlines()[2:]                              # settings with n = 64: Markdown
         self.assertEqual(len(rows), 2 + len(R.METHODS) + 1)
         for row in rows:
             cells = [c.strip() for c in row.strip().strip('|').split('|')][1:]
             self.assertEqual(len(cells), len(R.SETTINGS) - len(R.LARGE))
             for c in cells:
-                self.assertRegex(c, r'^(\*\*)?([+−-]?\d+\.\d|running|diverged)(\*\*)?$')
+                self.assertRegex(c, r'^(\*\*)?([+−±-]?\d+\.\d|running|diverged)(\*\*)?$')
         text = run([os.path.join(ROOT, 'scripts', 'summarize_results.py')], ROOT)
         self.assertIn('method-phase-setting cells complete', text)
 

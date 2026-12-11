@@ -202,7 +202,7 @@ OPW = 4.4                               # width of an operator slot
 TOP = [(1.0, 35.2, 'blue', 'Sinkhorn chart', '(current iterate)'),
        (38.2, 72.0, 'orange', 'Euclidean gradient', '(any loss)'),
        (75.0, 114.5, 'green', 'Fisher gauge', '(reduced gradient)'),
-       (117.5, 157.2, 'purple', 'Adam moments', '(no transport)'),
+       (117.5, 157.2, 'purple', 'Adaptive moments', '(no transport)'),
        (160.2, 192.0, 'teal', 'Dual step', '(exact geodesic)')]
 
 

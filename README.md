@@ -16,12 +16,12 @@
   </p>
 </div>
 
-> Sinkhorn layers train logits whose gradient fades near the permutations. ROAM runs Adam on the Fisher-gauge
-> reduced gradient in odds-ratio coordinates: its moments are never transported, every step is an exact dual
-> geodesic computed by warm-started Sinkhorn sweeps, and every iterate keeps the prescribed margins.
+> Sinkhorn layers train logits whose gradient fades near the permutations. ROAM keeps adaptive moments of the
+> Fisher-gauge reduced gradient in odds-ratio coordinates: the moments are never transported, every step is an exact
+> dual geodesic computed by warm-started Sinkhorn sweeps, and every iterate keeps the prescribed margins.
 
 <p align="center">
-  <img src="assets/overview_flow.png" width="96%" alt="One ROAM step in five panels: the iterate X is kept in Sinkhorn coordinates Theta, the Euclidean gradient G is defined up to row and column offsets, the Fisher gauge subtracts alpha plus beta to give the reduced gradient, Adam's moments m and v are kept without transport, and a dual step returns the next coupling. Bottom row: on the 3 x 3 cost C_M with M = 10, normalized steps in the uniform gauge end at the cost M + 2 while those in the Fisher gauge reach the optimal cost 4; dual steps stay inside the Birkhoff polytope, drawn as a hexagon, while a Euclidean step of the same size leaves it; time of one step for n = 1024 on one CPU thread.">
+  <img src="assets/overview_flow.png" width="96%" alt="One ROAM step in five panels: the iterate X is kept in Sinkhorn coordinates Theta, the Euclidean gradient G is defined up to row and column offsets, the Fisher gauge subtracts alpha plus beta to give the reduced gradient, the adaptive moments m and v are kept without transport, and a dual step returns the next coupling. Bottom row: on the 3 x 3 cost C_M with M = 10, normalized steps in the uniform gauge end at the cost M + 2 while those in the Fisher gauge reach the optimal cost 4; dual steps stay inside the Birkhoff polytope, drawn as a hexagon, while a Euclidean step of the same size leaves it; time of one step for n = 1024 on one CPU thread.">
 </p>
 
 ## 📌 At A Glance
@@ -29,7 +29,7 @@
 | Question | Entry point |
 | :-- | :-- |
 | **Problem** | Minimize a differentiable loss over couplings $X\in\mathcal U(a,b)$: positive matrices with fixed row and column sums, doubly stochastic matrices for $a=b=\mathbf 1$. |
-| **Method** | Adam on the Fisher-gauge reduced gradient in odds-ratio (Sinkhorn) coordinates, with dual steps computed by warm-started Sinkhorn sweeps. |
+| **Method** | Adaptive moments of the Fisher-gauge reduced gradient in odds-ratio (Sinkhorn) coordinates, with dual steps computed by warm-started Sinkhorn sweeps. |
 | **Package** | `from roam import ROAM`; every baseline of the paper through `roam.make(name, a, b, ...)`. |
 | **Experiments** | Recovering latent patch permutations for frozen classifiers: one runner, the exact job list of the final runs, a load-aware queue. |
 | **Fast validation** | `python -m pytest tests -q` |
@@ -48,7 +48,7 @@ permutations; a learned $X$ is rounded to a permutation by the Hungarian method.
 
 **Odds-ratio chart.** Every $X\in\mathcal U(a,b)$ is the Sinkhorn scaling $X=S(\exp\Theta)$ of a unique matrix
 $\Theta$ with zero row and column sums. $\Theta$ carries the log odds ratios $\log(X_{ij}X_{kl}/(X_{il}X_{kj}))$ of
-$X$, which Sinkhorn scaling leaves unchanged. The chart is global and dually flat: Adam's moments are plain matrices,
+$X$, which Sinkhorn scaling leaves unchanged. The chart is global and dually flat: the adaptive moments are plain matrices,
 and a step in $\Theta$ is an exact geodesic of the dual connection.
 
 **Fisher gauge.** A Euclidean gradient $G=\nabla f(X)$ is defined only up to row and column offsets $\alpha\oplus\beta$.
@@ -178,19 +178,17 @@ phase (left), the objective of the theory, and within the whole run (right). **B
 <tbody>
 <tr><td><i>Shuffled images</i></td><td align="right">14.9</td><td align="right">12.3</td><td align="right">18.3</td><td align="right">15.2</td><td align="right">14.9</td><td align="right">12.3</td><td align="right">18.3</td><td align="right">15.2</td></tr>
 <tr><td><i>True permutation</i></td><td align="right">92.0</td><td align="right">99.2</td><td align="right">86.5</td><td align="right">92.6</td><td align="right">92.0</td><td align="right">99.2</td><td align="right">86.5</td><td align="right">92.6</td></tr>
-<tr><td>Projected Adam</td><td align="right">41.0</td><td align="right">33.1</td><td align="right"><ins>60.3</ins></td><td align="right">44.8</td><td align="right">58.4</td><td align="right"><b>43.2</b></td><td align="right">running</td><td align="right">running</td></tr>
+<tr><td>Projected Adam</td><td align="right">41.0</td><td align="right">33.1</td><td align="right"><ins>60.3</ins></td><td align="right">44.8</td><td align="right">58.4</td><td align="right"><b>43.2</b></td><td align="right"><ins>60.3</ins></td><td align="right">53.9</td></tr>
 <tr><td>Riemannian Adam</td><td align="right">23.6</td><td align="right">24.9</td><td align="right">24.1</td><td align="right">24.2</td><td align="right">61.4</td><td align="right">24.9</td><td align="right">31.8</td><td align="right">39.4</td></tr>
 <tr><td>Mirror descent</td><td align="right"><ins>58.2</ins></td><td align="right">36.6</td><td align="right">48.4</td><td align="right">47.7</td><td align="right">63.6</td><td align="right">38.0</td><td align="right">50.5</td><td align="right">50.7</td></tr>
-<tr><td>Mirror descent + momentum</td><td align="right">55.9</td><td align="right"><b>42.7</b></td><td align="right">55.7</td><td align="right"><ins>51.4</ins></td><td align="right">63.5</td><td align="right">42.7</td><td align="right">59.9</td><td align="right">55.4</td></tr>
+<tr><td>Mirror descent + momentum</td><td align="right">55.9</td><td align="right"><b>42.7</b></td><td align="right">55.7</td><td align="right"><ins>51.4</ins></td><td align="right">63.5</td><td align="right">42.7</td><td align="right">59.9</td><td align="right"><ins>55.4</ins></td></tr>
 <tr><td>Sinkhorn logits, unrolled</td><td align="right">45.4</td><td align="right">28.0</td><td align="right">52.7</td><td align="right">42.0</td><td align="right">48.7</td><td align="right">31.6</td><td align="right">54.4</td><td align="right">44.9</td></tr>
 <tr><td>Gumbel–Sinkhorn</td><td align="right">50.5</td><td align="right">32.6</td><td align="right">47.0</td><td align="right">43.4</td><td align="right"><b>68.5</b></td><td align="right">42.2</td><td align="right">47.8</td><td align="right">52.8</td></tr>
 <tr><td>Sinkhorn logits, implicit</td><td align="right">41.2</td><td align="right">27.4</td><td align="right">57.0</td><td align="right">41.9</td><td align="right">63.5</td><td align="right">38.8</td><td align="right">57.0</td><td align="right">53.1</td></tr>
-<tr><td><b>ROAM (ours)</b></td><td align="right"><b>65.8</b></td><td align="right">33.9</td><td align="right"><b>61.5</b></td><td align="right"><b>53.7</b></td><td align="right">67.2</td><td align="right">37.5</td><td align="right">61.5</td><td align="right">55.4</td></tr>
-<tr><td><i>Gain over the best baseline</i></td><td align="right">+7.7</td><td align="right">−8.8</td><td align="right">+1.2</td><td align="right">+2.3</td><td align="right">−1.3</td><td align="right">−5.6</td><td align="right">running</td><td align="right">running</td></tr>
+<tr><td><b>ROAM (ours)</b></td><td align="right"><b>65.8</b></td><td align="right">33.9</td><td align="right"><b>61.5</b></td><td align="right"><b>53.7</b></td><td align="right">67.2</td><td align="right">37.5</td><td align="right"><b>61.5</b></td><td align="right"><b>55.4</b></td></tr>
+<tr><td><i>Gain over the best baseline</i></td><td align="right">+7.7</td><td align="right">−8.8</td><td align="right">+1.2</td><td align="right">+2.3</td><td align="right">−1.3</td><td align="right">−5.6</td><td align="right">+1.2</td><td align="right">±0.0</td></tr>
 </tbody>
 </table>
-
-*running*: the runs of this cell have not finished yet (47 of 48 method–phase–setting cells are complete); the table is regenerated from the result files when they finish.
 
 <details>
 <summary><b>Settings with 64 patches</b> (whole run, same protocol)</summary>
@@ -203,16 +201,14 @@ that of the true permutation.
 | *Shuffled images* | 16.3 | 5.4 | 11.2 |
 | *True permutation* | 86.5 | 60.4 | 93.6 |
 | Projected Adam | 84.5 | **60.4** | 90.7 |
-| Riemannian Adam | 78.8 | 48.5 | 93.0 |
+| Riemannian Adam | 78.8 | 48.5 | **93.0** |
 | Mirror descent | 86.4 | 58.7 | 87.3 |
 | Mirror descent + momentum | 84.7 | **60.4** | 89.1 |
-| Sinkhorn logits, unrolled | **86.5** | 58.3 | running |
+| Sinkhorn logits, unrolled | **86.5** | 58.3 | 91.0 |
 | Gumbel–Sinkhorn | **86.5** | **60.4** | 82.6 |
 | Sinkhorn logits, implicit | **86.5** | 59.0 | 91.2 |
 | **ROAM (ours)** | **86.5** | **60.4** | 91.6 |
-| *Gain over the best baseline* | +0.0 | +0.0 | running |
-
-*running*: the runs of this cell have not finished yet (23 of 24 method–setting cells are complete); the table is regenerated from the result files when they finish.
+| *Gain over the best baseline* | ±0.0 | ±0.0 | −1.4 |
 
 </details>
 

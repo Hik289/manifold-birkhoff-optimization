@@ -6,7 +6,7 @@ of the log-linear model of the table (log odds ratios), and takes one step per E
 
     (i)   reduced gradient   G_hat = G - alpha (+) beta, the Fisher gauge: a weighted least-squares fit of row and
                              column effects with cell weights X_ij (three warm-started centring sweeps);
-    (ii)  Adam moments       m, v of G_hat, kept in the flat chart (no transport), u = m_hat / (sqrt(v_hat) + eps);
+    (ii)  adaptive moments   m, v of G_hat, kept in the flat chart (no transport), u = m_hat / (sqrt(v_hat) + eps);
     (iii) dual step          Theta <- C(Theta - lr * u), X = S(exp Theta), where C removes row and column means and S
                              is Sinkhorn scaling, i.e. iterative proportional fitting (ten warm-started log-domain
                              sweeps).
