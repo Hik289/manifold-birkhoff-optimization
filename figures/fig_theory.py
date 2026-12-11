@@ -80,7 +80,7 @@ ax.set_ylim(1e-13, 30); ax.set_xlim(0, T)
 ax.set_yticks([1e-12, 1e-8, 1e-4, 1e0])
 panel_label(ax, r'(d) Cost scaled by $c$')
 
-handles = [Line2D([], [], color=COLOR['ours'], lw=LW_OURS, label='OddsAdam (ours), Fisher gauge'),
+handles = [Line2D([], [], color=COLOR['ours'], lw=LW_OURS, label='ROAM (ours), Fisher gauge'),
            Line2D([], [], color=COLOR['ours_uniform'], lw=LW, label='uniform gauge'),
            Line2D([], [], color=COLOR['logit_adam'], lw=LW, label='Sinkhorn logits, implicit'),
            Line2D([], [], color=COLOR['md'], lw=LW, label='Mirror descent'),
@@ -88,7 +88,7 @@ handles = [Line2D([], [], color=COLOR['ours'], lw=LW_OURS, label='OddsAdam (ours
 leg = fig.legend(handles=handles, loc='upper center', ncol=5, fontsize=7, frameon=False, handlelength=1.8,
                  columnspacing=1.6, bbox_to_anchor=(0.5, 1.0))
 for txt in leg.get_texts():
-    if txt.get_text().startswith('OddsAdam'):
+    if txt.get_text().startswith('ROAM'):
         txt.set_fontweight('bold'); txt.set_color(COLOR['ours'])
 fig.tight_layout(w_pad=0.7, rect=(0, 0, 1, 0.9))
 fig.savefig('output/fig_theory.pdf'); fig.savefig('output/fig_theory.png', dpi=200)

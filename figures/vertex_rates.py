@@ -2,7 +2,7 @@
 [0, 1], multiplied by c). Mirror descent from the barycentre moves on the dual ray X(lam) = S(exp(-lam Cen(C))),
 lam = eta c t; we evaluate the ray exactly (as in md_exact.py) and compare the decay rate of the mass off the optimal
 permutation, -d log M / d lam on lam in [2500, 3000], with the cycle gap delta* (minimum mean cycle of the exchange
-graph, Karp's algorithm). OddsAdam with beta1 = beta2 = 0 takes sign steps in the Fisher gauge; we record the ratio
+graph, Karp's algorithm). ROAM with beta1 = beta2 = 0 takes sign steps in the Fisher gauge; we record the ratio
 M_{t+1}/M_t while 1e-11 < M_t < 1e-3, to be compared with exp(-2 eta). Writes data/vertex_rates.json."""
 import json, os, sys
 import numpy as np
@@ -11,7 +11,7 @@ from scipy.optimize import linear_sum_assignment, root
 from scipy.special import logsumexp
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, '..', 'src'))
-from oddsadam import bkopt
+from roam import bkopt
 torch.set_default_dtype(torch.float64); torch.set_num_threads(1)
 n, K = 12, 10
 rs = np.random.RandomState(7)

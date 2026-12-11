@@ -1,7 +1,7 @@
-"""OddsAdam: adaptive optimization of couplings in odds-ratio coordinates.
+"""ROAM (Reduced-cost Odds-ratio Adaptive Moments): adaptive optimization of couplings in odds-ratio coordinates.
 
 A coupling X in U(a, b) = {X > 0 : X 1 = a, X^T 1 = b} is a two-way contingency table with fixed margins a and b
-(a doubly stochastic matrix for a = b = 1). OddsAdam keeps X in Sinkhorn coordinates Theta, the interaction terms
+(a doubly stochastic matrix for a = b = 1). ROAM keeps X in Sinkhorn coordinates Theta, the interaction terms
 of the log-linear model of the table (log odds ratios), and takes one step per Euclidean gradient G:
 
     (i)   reduced gradient   G_hat = G - alpha (+) beta, the Fisher gauge: a weighted least-squares fit of row and
@@ -11,13 +11,13 @@ of the log-linear model of the table (log odds ratios), and takes one step per E
                              is Sinkhorn scaling, i.e. iterative proportional fitting (ten warm-started log-domain
                              sweeps).
 
-    from oddsadam import OddsAdam
-    opt = OddsAdam(a, b, lr=0.1)      # a, b: positive margins with equal sums (torch tensors); starts at a b^T / s
+    from roam import ROAM
+    opt = ROAM(a, b, lr=0.1)      # a, b: positive margins with equal sums (torch tensors); starts at a b^T / s
     X = opt.X()                       # current point of U(a, b)
     opt.step(G)                       # G: any Euclidean gradient of the loss at X
 
 The module bkopt holds every optimizer of the paper's experiments; make(name, a, b, **kw) builds one by its registry
-name: 'ours_nomom' (the configuration of OddsAdam used in the experiments), 'proj_adam', 'radam', 'md', 'mdm',
+name: 'ours_nomom' (the configuration of ROAM used in the experiments), 'proj_adam', 'radam', 'md', 'mdm',
 'logit_adam_k20', 'gumbel_sinkhorn', 'logit_adam', and the ablation variants listed in METHODS.
 """
 from .bkopt import (ERAdam, GumbelSinkhorn, LogitAdam, LogitAdamUnrolled, LogitSGD, MD, MDM, METHODS, Ours, OursFact,
@@ -27,8 +27,8 @@ from .bkopt import (ERAdam, GumbelSinkhorn, LogitAdam, LogitAdamUnrolled, LogitS
 __version__ = '0.1.0'
 
 
-class OddsAdam(Ours):
-    """OddsAdam on U(a, b) with the defaults of the paper's method.
+class ROAM(Ours):
+    """ROAM on U(a, b) with the defaults of the paper's method.
 
     beta1 = 0 (every direction is formed in the Fisher gauge of the current iterate), beta2 = 0.999, eps = 1e-8,
     three warm-started alternating centring sweeps with the iterate's own margins (sweeps=3), and ten warm-started
@@ -45,6 +45,6 @@ class OddsAdam(Ours):
                          sink_tol=sink_tol, **kw)
 
 
-__all__ = ['OddsAdam', 'Ours', 'OursFact', 'ERAdam', 'RGAdam', 'MD', 'MDM', 'LogitAdam', 'LogitSGD',
+__all__ = ['ROAM', 'Ours', 'OursFact', 'ERAdam', 'RGAdam', 'MD', 'MDM', 'LogitAdam', 'LogitSGD',
            'LogitAdamUnrolled', 'GumbelSinkhorn', 'RAdamFisher', 'ProjAdam', 'METHODS', 'make', 'sinkhorn_log',
            'dcenter', 'fisher_potentials', 'fisher_project', 'fisher_grad', 'fisher_center_alt', 'dykstra_project']

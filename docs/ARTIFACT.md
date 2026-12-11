@@ -6,7 +6,7 @@
 - `python -m pip install -e ".[experiments,dev]"` installs the package and everything the scripts use.
 - The optimizer runs on CPU and GPU. In the experiments the frozen classifier runs on one GPU per job and the
   optimizer states of the doubly stochastic variables stay on the CPU in double precision (`--opt_device cpu`).
-  OddsAdam uses its defaults: `beta1 = 0`, `beta2 = 0.999`, `eps = 1e-8`, three warm-started centring sweeps and ten
+  ROAM uses its defaults: `beta1 = 0`, `beta2 = 0.999`, `eps = 1e-8`, three warm-started centring sweeps and ten
   warm-started log-domain Sinkhorn sweeps per step.
 
 ## Smoke checks

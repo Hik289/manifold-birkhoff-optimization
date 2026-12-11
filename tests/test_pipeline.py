@@ -17,7 +17,7 @@ import numpy as np
 ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
 sys.path.insert(0, os.path.join(ROOT, 'src'))
 sys.path.insert(0, os.path.join(ROOT, 'figures'))
-from oddsadam import bkopt  # noqa: E402
+from roam import bkopt  # noqa: E402
 import results_v3 as R  # noqa: E402
 
 JOBS = ['experiments/jobs_final_v3.txt', 'experiments/jobs_relaxed_only.txt']

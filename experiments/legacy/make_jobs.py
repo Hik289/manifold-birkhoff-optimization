@@ -5,7 +5,7 @@
 usage: python make_jobs.py prep|select|final|ablate"""
 import json, os, sys
 
-B = os.environ.get('ODDSADAM_ROOT', os.path.abspath('.'))
+B = os.environ.get('ROAM_ROOT', os.path.abspath('.'))
 PY = sys.executable
 OUT = f'{B}/final'
 CK = f'{B}/checkpoints'

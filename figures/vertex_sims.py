@@ -1,4 +1,4 @@
-"""Linear assignment problems: off-support mass (sum of the entries of X_t off the optimal permutation) of the iterates of OddsAdam, Adam on Sinkhorn
+"""Linear assignment problems: off-support mass (sum of the entries of X_t off the optimal permutation) of the iterates of ROAM, Adam on Sinkhorn
 logits (exact implicit gradient) and mirror descent, for cost matrices multiplied by c in {0.1, 1, 10}; and the
 limit of the uniform-gauge variant on the 3x3 family C_M of Appendix F. Writes data/vertex_sims.json."""
 import json, os, sys
@@ -7,13 +7,13 @@ import torch
 from scipy.optimize import linear_sum_assignment
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, '..', 'src'))
-from oddsadam import bkopt
+from roam import bkopt
 torch.set_num_threads(1)
 torch.set_default_dtype(torch.float64)
 n, K, T = 12, 10, 1500
 SCALES = [0.1, 1.0, 10.0]
 LR = {'ours': 0.05, 'logit_adam': 0.05, 'logit_adam_b0': 0.05, 'md': 1.0}
-# OddsAdam with beta1 = 0 as in the experiments; Adam on Sinkhorn logits with its usual beta1 = 0.9 and with beta1 = 0
+# ROAM with beta1 = 0 as in the experiments; Adam on Sinkhorn logits with its usual beta1 = 0.9 and with beta1 = 0
 KW = {'ours': ('ours', dict(beta1=0.0)), 'logit_adam': ('logit_adam', {}), 'logit_adam_b0': ('logit_adam', dict(beta1=0.0)),
       'md': ('md', {})}
 rs = np.random.RandomState(7)

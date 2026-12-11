@@ -1,4 +1,4 @@
-"""Appendix table: the 3x3 family C_M of Appendix F. Adam in the uniform gauge and in the Fisher gauge (OddsAdam)
+"""Appendix table: the 3x3 family C_M of Appendix F. Adam in the uniform gauge and in the Fisher gauge (ROAM)
 from the barycentre, 3000 steps, step 0.05; cost of the rounded final iterate against the optimal cost."""
 import os, sys
 import numpy as np
@@ -6,7 +6,7 @@ import torch
 from scipy.optimize import linear_sum_assignment
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, '..', 'src'))
-from oddsadam import bkopt
+from roam import bkopt
 torch.set_num_threads(1); torch.set_default_dtype(torch.float64)
 a = torch.ones(3); b = torch.ones(3)
 rows = []

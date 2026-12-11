@@ -1,4 +1,4 @@
-"""Table 4 (main text): ablations of OddsAdam on the two largest settings, at the two step sizes that the full
+"""Table 4 (main text): ablations of ROAM on the two largest settings, at the two step sizes that the full
 method keeps after successive halving, and the closest baseline, the Sinkhorn layer with the exact implicit
 gradient, with beta1 = 0.9 (as in Table 2) and beta1 = 0, at its two step sizes 0.1 and 0.3. Every number is the
 test accuracy (%) of the rounded permutation at the best-validation checkpoint over the two step sizes. Sources:
@@ -147,7 +147,7 @@ def main():
         return f'is {abs(d[0]):.1f} points {w[0]} and {abs(d[1]):.1f} {w[1]}'
     for lab, key in KEYS:
         M.append(r'\newcommand{\AblVs%s}{%s}' % (key, versus(lab)))
-    # the implicit Sinkhorn layer with beta1 = 0 against the exact-gauge variant of OddsAdam (beta1 = 0 too): the two
+    # the implicit Sinkhorn layer with beta1 = 0 against the exact-gauge variant of ROAM (beta1 = 0 too): the two
     # differ only by the factor X_t in the input of Adam; and the layer with beta1 = 0 against beta1 = 0.9
     M.append(r'\newcommand{\AblVsLayer}{%s}' % versus(r'$\beta_1=0$', 'exact Fisher gauge'))
     M.append(r'\newcommand{\AblVsLayerBeta}{%s}' % versus(r'$\beta_1=0$', r'$\beta_1=0.9$'))

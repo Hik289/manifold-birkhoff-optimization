@@ -8,7 +8,7 @@ Every step does a fixed amount of work, so that the times compare the methods an
     computation graph, the backward pass and the Adam update (the extra forward pass without the graph that
     bkopt.LogitAdamUnrolled runs after the update, only to expose X between steps, is not timed);
   * projected Adam runs Dykstra's projection as in the experiments (at most 300 iterations, tolerance 1e-9);
-  * OddsAdam is timed in the configuration of the experiments (beta1 = 0, key 'ours').
+  * ROAM is timed in the configuration of the experiments (beta1 = 0, key 'ours').
 Each method first takes 30 steps from the barycentre with Gaussian gradients, at a step size for which its iterate
 stays finite; the script stops if an iterate is not finite. The time is CPU time of the process, one thread also in
 BLAS/LAPACK, with the methods interleaved round-robin; the table reports the median over the rounds."""
@@ -19,7 +19,7 @@ import statistics
 import torch
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, '..', 'src'))
-from oddsadam import bkopt
+from roam import bkopt
 torch.set_num_threads(1)
 torch.set_default_dtype(torch.float64)
 METHODS = [('ours', 'ours_nomom', 0.1), ('logit_adam', 'logit_adam', 0.1), ('logit_adam_k20', 'logit_adam_k20', 0.1),

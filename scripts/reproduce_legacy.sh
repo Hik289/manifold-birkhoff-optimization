@@ -6,7 +6,7 @@
 # Usage: bash scripts/reproduce_legacy.sh [GPU list, default 0] [jobs per GPU, default 2]
 set -euo pipefail
 cd "$(dirname "$0")/.."
-export ODDSADAM_ROOT="$PWD"
+export ROAM_ROOT="$PWD"
 PYTHON="${PYTHON:-python}"
 GPUS="${1:-0}"
 PER_GPU="${2:-2}"

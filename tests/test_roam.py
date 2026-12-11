@@ -1,4 +1,4 @@
-"""Checks of the optimizer on small problems (CPU, a few seconds): the defaults of OddsAdam and its agreement with the
+"""Checks of the optimizer on small problems (CPU, a few seconds): the defaults of ROAM and its agreement with the
 configuration of the experiments, feasibility of the iterates, the Fisher gauge, the convergence rate of alternating
 weighted centring, the odds-ratio form of a dual step, the failure of the uniform gauge on the 3x3 assignment costs
 of the paper, and small linear assignment problems."""
@@ -11,7 +11,7 @@ import torch
 from scipy.optimize import linear_sum_assignment
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'src'))
-from oddsadam import OddsAdam, bkopt  # noqa: E402
+from roam import ROAM, bkopt  # noqa: E402
 
 torch.set_default_dtype(torch.float64)
 
@@ -28,10 +28,10 @@ def random_point(a, b, g, scale=2.0):
     return logX.exp()
 
 
-class TestOddsAdam(unittest.TestCase):
+class TestROAM(unittest.TestCase):
     def test_defaults_are_those_of_the_paper(self):
         one = torch.ones(4)
-        opt = OddsAdam(one, one)
+        opt = ROAM(one, one)
         self.assertIsInstance(opt, bkopt.Ours)
         self.assertEqual((opt.beta1, opt.beta2, opt.eps), (0.0, 0.999, 1e-8))
         self.assertEqual((opt.sweeps, opt.sink_iters, opt.sink_tol), (3, 10, 1e-9))
@@ -40,10 +40,10 @@ class TestOddsAdam(unittest.TestCase):
 
     def test_same_updates_as_the_configuration_of_the_experiments(self):
         # the runner builds the method of the paper as make('ours_nomom', a, b, lr, sink_iters=10, sink_tol=1e-9,
-        # beta2=0.999); OddsAdam with its defaults must take exactly the same steps
+        # beta2=0.999); ROAM with its defaults must take exactly the same steps
         g = torch.Generator().manual_seed(4)
         a, b = marginals(6, 8, g)
-        ours = OddsAdam(a, b, lr=0.3)
+        ours = ROAM(a, b, lr=0.3)
         ref = bkopt.make('ours_nomom', a, b, lr=0.3, sink_iters=10, sink_tol=1e-9, beta2=0.999)
         for _ in range(25):
             G = torch.randn(6, 8, generator=g)
@@ -55,7 +55,7 @@ class TestOddsAdam(unittest.TestCase):
     def test_iterates_stay_on_the_manifold(self):
         g = torch.Generator().manual_seed(0)
         a, b = marginals(5, 7, g)
-        opt = OddsAdam(a, b, lr=0.1, sink_iters=500, sink_tol=1e-13)
+        opt = ROAM(a, b, lr=0.1, sink_iters=500, sink_tol=1e-13)
         for _ in range(50):
             opt.step(torch.randn(5, 7, generator=g))
         X = opt.X()
@@ -112,7 +112,7 @@ class TestOddsAdam(unittest.TestCase):
         one = torch.ones(3)
         costs = {}
         for gauge in ['double', 'fisher']:
-            opt = OddsAdam(one, one, lr=0.05, gauge=gauge, sink_iters=200, sink_tol=1e-13)
+            opt = ROAM(one, one, lr=0.05, gauge=gauge, sink_iters=200, sink_tol=1e-13)
             for _ in range(3000):
                 opt.step(torch.tensor(C))
             _, col = linear_sum_assignment(-opt.X().numpy())
@@ -125,7 +125,7 @@ class TestOddsAdam(unittest.TestCase):
         n = 20
         for _ in range(3):
             C = torch.rand(n, n, generator=g)
-            opt = OddsAdam(torch.ones(n), torch.ones(n), lr=0.1)
+            opt = ROAM(torch.ones(n), torch.ones(n), lr=0.1)
             for _ in range(500):
                 X = opt.X().clone().requires_grad_(True)
                 (C * X).sum().backward()

@@ -1,5 +1,5 @@
 """Qualitative figure: test images with shuffled patches, after the permutation learned by the two strongest baselines
-and by OddsAdam, and the originals (CIFAR-10, n = 256 patches of 2x2 pixels). For every method the run is the
+and by ROAM, and the originals (CIFAR-10, n = 256 patches of 2x2 pixels). For every method the run is the
 configuration that gives its entry in Table 2 (results_v3.best), and the permutation is its rounding at the end of
 training. Needs the CIFAR-10 test batch (path in the environment variable CIFAR)."""
 import json, os, pickle, sys
@@ -12,7 +12,7 @@ CIFAR = os.environ.get('CIFAR', '../data/cifar10/cifar-10-batches-py/test_batch'
 KEY = sys.argv[1] if len(sys.argv) > 1 else 'cifar10_g16'
 TITLE = {'gumbel_sinkhorn': 'Gumbel–\nSinkhorn', 'logit_adam': 'Sinkhorn logits,\nimplicit', 'logit_adam_k20': 'Sinkhorn logits,\nunrolled',
          'md': 'Mirror\ndescent', 'mdm': 'Mirror descent,\nmomentum', 'radam': 'Riemannian\nAdam',
-         'proj_adam': 'Projected\nAdam', 'ours': 'OddsAdam\n(ours)'}
+         'proj_adam': 'Projected\nAdam', 'ours': 'ROAM\n(ours)'}
 BASE = ['proj_adam', 'radam', 'md', 'mdm', 'logit_adam_k20', 'gumbel_sinkhorn', 'logit_adam']
 CLASSES = [int(c) for c in os.environ.get('CLASSES', '0,1,7').split(',')]          # airplane, automobile, ship, horse: the first test image of each class
 g = int(KEY.split('_g')[1]); n = g * g; ps = 32 // g

@@ -1,6 +1,6 @@
-"""Own-marginal versus target-marginal centring inside OddsAdam on a linear assignment problem.
+"""Own-marginal versus target-marginal centring inside ROAM on a linear assignment problem.
 
-OddsAdam computes its iterate with a few warm-started log-domain Sinkhorn sweeps, so X has the column sums b
+ROAM computes its iterate with a few warm-started log-domain Sinkhorn sweeps, so X has the column sums b
 exactly (the last half-sweep) and the row sums a only approximately. The Fisher gauge is computed by warm-started
 alternating X-weighted centring (bkopt.fisher_center_alt, three sweeps per step). Method 'ours' divides by the
 iterate's own marginals X1, X^T1, which makes the sweep map a stochastic matrix; method 'ours_target' divides by
@@ -34,7 +34,7 @@ import torch
 from scipy.optimize import linear_sum_assignment
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, '..', 'src'))
-from oddsadam import bkopt
+from roam import bkopt
 
 torch.set_num_threads(1)
 torch.set_default_dtype(torch.float64)

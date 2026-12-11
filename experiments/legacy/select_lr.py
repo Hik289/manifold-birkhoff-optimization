@@ -5,7 +5,7 @@ Writes final/selected.json and a readable summary."""
 import glob, json, os, re
 from collections import defaultdict
 
-OUT = os.path.join(os.environ.get('ODDSADAM_ROOT', os.path.abspath('.')), 'final')
+OUT = os.path.join(os.environ.get('ROAM_ROOT', os.path.abspath('.')), 'final')
 res = {'uns': defaultdict(dict), 'rb': defaultdict(dict)}
 table = {'uns': defaultdict(dict), 'rb': defaultdict(dict)}
 for kind, pat in [('uns', r'(.+_g\d+)_(.+)_([0-9.]+)\.json'), ('rb', r'(.+_w\d+)_(.+)_([0-9.]+)\.json')]:

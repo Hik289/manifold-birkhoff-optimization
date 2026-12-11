@@ -15,7 +15,7 @@ import torch.nn as nn
 import torch.nn.functional as F
 from scipy.optimize import linear_sum_assignment
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'src'))
-from oddsadam import bkopt
+from roam import bkopt
 
 p = argparse.ArgumentParser()
 p.add_argument('--data', default='cifar10')

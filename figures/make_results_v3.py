@@ -74,7 +74,7 @@ def side_by_side_table(Tr, Tall, cols, out, label, caption, env='table*'):
     sizes = ' & '.join(f'$n={g * g}$' for d, g in cols)
     L = [r'\begin{%s}[t]' % env, r'\caption{' + caption + '}', r'\label{' + label + '}', r'\centering', r'\small',
          r'\colortables', r'\setlength{\tabcolsep}{3pt}',
-         r'\begin{tabularx}{\textwidth}{@{\hspace{4pt}}l' + 'Y' * (k + 1) + 'Y' * (k + 1) + '@{\hspace{4pt}}}', r'\toprule',
+         r'\begin{tabularx}{\textwidth}{@{\hspace{4pt}}l' + 'Y' * (k + 1) + 'Y' * (k + 1) + r'@{\hspace{4pt}}}', r'\toprule',
          r'\rowcolor{headbg} & \multicolumn{%d}{c}{After the relaxed phase (epochs 1--999)} & '
          r'\multicolumn{%d}{c}{After the straight-through phase (epochs 1--2000)}\\' % (k + 1, k + 1),
          r'\rowcolor{headbg} & ' + names + r' & & ' + names + r' & \\',
@@ -192,7 +192,7 @@ def rounding_table(Tr, out):
 
 def rounding_macros(Tr, Tall):
     """Rounding loss (soft minus rounded test accuracy) at the selected checkpoints of the relaxed phase, the rank of
-    OddsAdam after the whole run, and a check of the claims of Section 5.3."""
+    ROAM after the whole run, and a check of the claims of Section 5.3."""
     key = {('fmnist', 14): 'Fmnist', ('mnist', 14): 'Mnist', ('cifar10', 16): 'CifarL'}
     words = {1: 'first', 2: 'second', 3: 'third', 4: 'fourth', 5: 'fifth', 6: 'sixth', 7: 'seventh', 8: 'eighth'}
     M = []
@@ -244,7 +244,7 @@ def macros(T, G, gm, out):
         return '??' if len(d) < len(R.LARGE) * len(methods) else f'{sum(d) / len(d):.1f}'
     M.append(r'\newcommand{\OursSwitchGainLarge}{%s}' % switch_gain(['ours']))
     M.append(r'\newcommand{\LogitSwitchGainLarge}{%s}' % switch_gain(['logit_adam', 'logit_adam_k20', 'gumbel_sinkhorn']))
-    # soft-hard gap of OddsAdam at the last evaluation of the relaxed phase, on F-MNIST
+    # soft-hard gap of ROAM at the last evaluation of the relaxed phase, on F-MNIST
     gap = '??'
     x = Tr[('fmnist', 14)]['ours']
     if x is not None:
@@ -264,7 +264,7 @@ PLAIN = {'proj_adam': 'projected Adam', 'radam': 'Riemannian Adam', 'md': 'mirro
 
 def phase_macros(Tall, Tr):
     """Numbers of the two-phase reading of the results: gains after the relaxed phase (Rel) and after the whole run
-    (Fin) in the large settings, their mean-column gains, the number of large settings that OddsAdam wins after the
+    (Fin) in the large settings, their mean-column gains, the number of large settings that ROAM wins after the
     whole run, and the strongest baseline of every large setting."""
     key = {('fmnist', 14): 'Fmnist', ('mnist', 14): 'Mnist', ('cifar10', 16): 'CifarL'}
     M = []

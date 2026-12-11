@@ -1,4 +1,4 @@
-"""Appendix figure: own-marginal versus target-marginal centring inside OddsAdam on a linear assignment problem,
+"""Appendix figure: own-marginal versus target-marginal centring inside ROAM on a linear assignment problem,
 deterministic gradients (data/centring_sims.json from centring_sims.py). Curves end at the collapse step (first
 non-finite entry of the optimizer state), marked by a cross."""
 import json, os

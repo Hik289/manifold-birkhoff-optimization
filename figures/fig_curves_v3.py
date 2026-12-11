@@ -17,7 +17,7 @@ COLOR = {'ours': '#0b8a3c', 'logit_adam': '#2f6fd0', 'logit_adam_k20': '#7fa8e6'
          'md': '#e09f3e', 'mdm': '#b5651d', 'radam': '#8e5ab5', 'proj_adam': '#8a8a8a'}
 SHORT = {'proj_adam': 'Projected Adam', 'radam': 'Riemannian Adam', 'md': 'Mirror descent', 'mdm': 'MD + momentum',
          'logit_adam_k20': 'Sinkhorn logits, unrolled', 'gumbel_sinkhorn': 'Gumbel–Sinkhorn',
-         'logit_adam': 'Sinkhorn logits, implicit', 'ours': 'OddsAdam (ours)'}
+         'logit_adam': 'Sinkhorn logits, implicit', 'ours': 'ROAM (ours)'}
 ORDER = ['proj_adam', 'radam', 'md', 'mdm', 'logit_adam_k20', 'gumbel_sinkhorn', 'logit_adam', 'ours']
 PANELS = [(('fmnist', 14), '(a) F-MNIST, $n=196$'), (('mnist', 14), '(b) MNIST, $n=196$'),
           (('cifar10', 16), '(c) CIFAR-10, $n=256$')]
@@ -115,7 +115,7 @@ if __name__ == '__main__':
                      columnspacing=1.3, bbox_to_anchor=(0.5, 1.0), handletextpad=0.4, borderaxespad=0.0,
                      labelspacing=0.25)
     for txt in leg.get_texts():
-        if txt.get_text().startswith('OddsAdam'):
+        if txt.get_text().startswith('ROAM'):
             txt.set_fontweight('bold'); txt.set_color(COLOR['ours'])
     fig.subplots_adjust(bottom=0.185, top=0.735, left=0.055, right=0.995)
     out = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'output', 'fig_curves_v3')

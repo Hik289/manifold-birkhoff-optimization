@@ -10,11 +10,11 @@ from scipy.optimize import linear_sum_assignment
 from scipy.special import logsumexp
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, '..', 'src'))
-from oddsadam import bkopt
+from roam import bkopt
 
 torch.set_default_dtype(torch.float64)
 rng = np.random.default_rng(0)
-B1 = 0.0        # beta1 of OddsAdam, as in the experiments; the other adaptive methods keep beta1 = 0.9
+B1 = 0.0        # beta1 of ROAM, as in the experiments; the other adaptive methods keep beta1 = 0.9
 B2 = 0.999
 out = {}
 

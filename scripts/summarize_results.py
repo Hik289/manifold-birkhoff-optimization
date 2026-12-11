@@ -27,7 +27,7 @@ import make_ablation_v3 as A  # noqa: E402  (ablation variants of the paper)
 RUNNING = 'running'
 MNAME = {'proj_adam': 'Projected Adam', 'radam': 'Riemannian Adam', 'md': 'Mirror descent',
          'mdm': 'Mirror descent + momentum', 'logit_adam_k20': 'Sinkhorn logits, unrolled',
-         'gumbel_sinkhorn': 'Gumbel–Sinkhorn', 'logit_adam': 'Sinkhorn logits, implicit', 'ours': 'OddsAdam (ours)'}
+         'gumbel_sinkhorn': 'Gumbel–Sinkhorn', 'logit_adam': 'Sinkhorn logits, implicit', 'ours': 'ROAM (ours)'}
 REFS = [('identity', 'Shuffled images'), ('oracle', 'True permutation')]
 
 
@@ -148,7 +148,7 @@ def html_large(rows):
 
 
 def abl_label(lab, md):
-    lab = lab.replace(r'\our{}', 'OddsAdam').replace(r'\ours{}', 'OddsAdam')
+    lab = lab.replace(r'\our{}', 'ROAM').replace(r'\ours{}', 'ROAM')
     lab = re.sub(r'\$\\beta_1\s*=\s*([0-9.]+)\$', (lambda m: f'β<sub>1</sub> = {m.group(1)}') if md else
                  (lambda m: f'beta1 = {m.group(1)}'), lab)
     return lab.replace('$', '').replace('\\', '')
