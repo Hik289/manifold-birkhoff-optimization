@@ -80,14 +80,27 @@ OddsAdam solves the normal equations approximately, by a few warm-started sweeps
 (block Gauss–Seidel), never by a linear solve.
 
 **One step of OddsAdam.** Adam runs on the Fisher-gauge reduced gradient, with its moments kept in the flat chart,
-and the dual step is computed by warm-started log-domain Sinkhorn sweeps:
+and the dual step is computed by warm-started log-domain Sinkhorn sweeps. Given the Euclidean gradient $G_t$ at $X_t$:
+
+*(i) Reduced gradient (Fisher gauge):*
+
+```math
+\widehat G_t=G_t-\alpha\oplus\beta .
+```
+
+*(ii) Adam moments in the flat chart:*
 
 ```math
 \begin{aligned}
-\text{(i) reduced gradient:}\quad & \widehat G_t=G_t-\alpha\oplus\beta,\\
-\text{(ii) Adam moments:}\quad & m_t=\beta_1m_{t-1}+(1-\beta_1)\widehat G_t,\qquad v_t=\beta_2v_{t-1}+(1-\beta_2)\,\widehat G_t\odot\widehat G_t,\qquad u_t=\hat m_t\oslash\big(\sqrt{\hat v_t}+\epsilon\big),\\
-\text{(iii) dual step:}\quad & \Theta_{t+1}=\mathsf C(\Theta_t-\eta_t u_t),\qquad X_{t+1}=S(\exp\Theta_{t+1}),
+m_t&=\beta_1m_{t-1}+(1-\beta_1)\,\widehat G_t, & v_t&=\beta_2v_{t-1}+(1-\beta_2)\,\widehat G_t\odot\widehat G_t,\\
+u_t&=\hat m_t\oslash\big(\sqrt{\hat v_t}+\epsilon\big). & &
 \end{aligned}
+```
+
+*(iii) Dual step and Sinkhorn sweeps:*
+
+```math
+\Theta_{t+1}=\mathsf C(\Theta_t-\eta_t u_t),\qquad X_{t+1}=S(\exp\Theta_{t+1}),
 ```
 
 where $\mathsf C$ removes the row and column means. OddsAdam never transports a moment, never solves a linear system
