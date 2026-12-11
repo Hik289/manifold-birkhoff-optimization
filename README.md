@@ -168,21 +168,21 @@ epochs.
 
 The table reports the test accuracy (%) of the rounded permutation at the evaluation with the best validation
 accuracy, among the evaluations of the relaxed phase (left), the objective of the theory, and among all evaluations
-of the run (right). Mean: average over the three problems. **Bold**: best method; <u>underlined</u>: best baseline;
+of the run (right). Mean: average over the three problems. **Bold**: best method; <ins>underlined</ins>: best baseline;
 last row: OddsAdam minus the best baseline. Every configuration is run once.
 
 <table>
 <thead>
-<tr><th rowspan="2" align="left">Method</th><th colspan="4">After the relaxed phase (epochs 1–999)</th><th colspan="4">After the whole run (epochs 1–2000)</th></tr>
-<tr><th>F-MNIST<br>n = 196</th><th>MNIST<br>n = 196</th><th>CIFAR-10<br>n = 256</th><th>Mean</th><th>F-MNIST<br>n = 196</th><th>MNIST<br>n = 196</th><th>CIFAR-10<br>n = 256</th><th>Mean</th></tr>
+<tr><th rowspan="2" align="left">Method</th><th colspan="4">Relaxed phase (epochs 1–999)</th><th colspan="4">Whole run (epochs 1–2000)</th></tr>
+<tr><th>F&#8209;MNIST<br><sub>n&nbsp;=&nbsp;196</sub></th><th>MNIST<br><sub>n&nbsp;=&nbsp;196</sub></th><th>CIFAR&#8209;10<br><sub>n&nbsp;=&nbsp;256</sub></th><th>Mean</th><th>F&#8209;MNIST<br><sub>n&nbsp;=&nbsp;196</sub></th><th>MNIST<br><sub>n&nbsp;=&nbsp;196</sub></th><th>CIFAR&#8209;10<br><sub>n&nbsp;=&nbsp;256</sub></th><th>Mean</th></tr>
 </thead>
 <tbody>
 <tr><td><i>Shuffled images</i></td><td align="right">14.9</td><td align="right">12.3</td><td align="right">18.3</td><td align="right">15.2</td><td align="right">14.9</td><td align="right">12.3</td><td align="right">18.3</td><td align="right">15.2</td></tr>
 <tr><td><i>True permutation</i></td><td align="right">92.0</td><td align="right">99.2</td><td align="right">86.5</td><td align="right">92.6</td><td align="right">92.0</td><td align="right">99.2</td><td align="right">86.5</td><td align="right">92.6</td></tr>
-<tr><td>Projected Adam</td><td align="right">41.0</td><td align="right">33.1</td><td align="right"><u>60.3</u></td><td align="right">44.8</td><td align="right">58.4</td><td align="right"><b>43.2</b></td><td align="right">running</td><td align="right">running</td></tr>
+<tr><td>Projected Adam</td><td align="right">41.0</td><td align="right">33.1</td><td align="right"><ins>60.3</ins></td><td align="right">44.8</td><td align="right">58.4</td><td align="right"><b>43.2</b></td><td align="right">running</td><td align="right">running</td></tr>
 <tr><td>Riemannian Adam</td><td align="right">23.6</td><td align="right">24.9</td><td align="right">24.1</td><td align="right">24.2</td><td align="right">61.4</td><td align="right">24.9</td><td align="right">31.8</td><td align="right">39.4</td></tr>
-<tr><td>Mirror descent</td><td align="right"><u>58.2</u></td><td align="right">36.6</td><td align="right">48.4</td><td align="right">47.7</td><td align="right">63.6</td><td align="right">38.0</td><td align="right">50.5</td><td align="right">50.7</td></tr>
-<tr><td>Mirror descent + momentum</td><td align="right">55.9</td><td align="right"><b>42.7</b></td><td align="right">55.7</td><td align="right"><u>51.4</u></td><td align="right">63.5</td><td align="right">42.7</td><td align="right">59.9</td><td align="right">55.4</td></tr>
+<tr><td>Mirror descent</td><td align="right"><ins>58.2</ins></td><td align="right">36.6</td><td align="right">48.4</td><td align="right">47.7</td><td align="right">63.6</td><td align="right">38.0</td><td align="right">50.5</td><td align="right">50.7</td></tr>
+<tr><td>Mirror descent + momentum</td><td align="right">55.9</td><td align="right"><b>42.7</b></td><td align="right">55.7</td><td align="right"><ins>51.4</ins></td><td align="right">63.5</td><td align="right">42.7</td><td align="right">59.9</td><td align="right">55.4</td></tr>
 <tr><td>Sinkhorn logits, unrolled</td><td align="right">45.4</td><td align="right">28.0</td><td align="right">52.7</td><td align="right">42.0</td><td align="right">48.7</td><td align="right">31.6</td><td align="right">54.4</td><td align="right">44.9</td></tr>
 <tr><td>Gumbel–Sinkhorn</td><td align="right">50.5</td><td align="right">32.6</td><td align="right">47.0</td><td align="right">43.4</td><td align="right"><b>68.5</b></td><td align="right">42.2</td><td align="right">47.8</td><td align="right">52.8</td></tr>
 <tr><td>Sinkhorn logits, implicit</td><td align="right">41.2</td><td align="right">27.4</td><td align="right">57.0</td><td align="right">41.9</td><td align="right">63.5</td><td align="right">38.8</td><td align="right">57.0</td><td align="right">53.1</td></tr>

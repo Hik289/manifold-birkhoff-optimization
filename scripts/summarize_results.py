@@ -88,7 +88,7 @@ def fmt(v, c, m, B, style):
     if abs(v - B['best'][c]) < 1e-9:
         return f'<b>{s}</b>' if style == 'html' else f'**{s}**'
     if m != 'ours' and abs(v - B['base'][c]) < 1e-9:
-        return f'<u>{s}</u>' if style == 'html' else s
+        return f'<ins>{s}</ins>' if style == 'html' else s
     return s
 
 
@@ -134,11 +134,12 @@ def small_table(md):
 def html_large(rows):
     """The main table as HTML (two header rows), so that GitHub renders the two phases side by side."""
     th = lambda s, a='': f'<th{a}>{s}</th>'
-    sub = ''.join(th(f'{R.DATA_NAME[d]}<br>n = {g * g}') for d, g in R.LARGE) + th('Mean')
+    nb = lambda s: s.replace('-', '&#8209;')                     # no line break inside F-MNIST, CIFAR-10
+    sub = ''.join(th(f'{nb(R.DATA_NAME[d])}<br><sub>n&nbsp;=&nbsp;{g * g}</sub>') for d, g in R.LARGE) + th('Mean')
     out = ['<table>', '<thead>',
            '<tr>' + th('Method', ' rowspan="2" align="left"') +
-           th('After the relaxed phase (epochs 1–999)', ' colspan="4"') +
-           th('After the whole run (epochs 1–2000)', ' colspan="4"') + '</tr>',
+           th('Relaxed phase (epochs 1–999)', ' colspan="4"') +
+           th('Whole run (epochs 1–2000)', ' colspan="4"') + '</tr>',
            '<tr>' + sub + sub + '</tr>', '</thead>', '<tbody>']
     for kind, label, cells in rows:
         name = {'ref': f'<i>{label}</i>', 'ours': f'<b>{label}</b>', 'gain': f'<i>{label}</i>'}.get(kind, label)
