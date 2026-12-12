@@ -2,7 +2,7 @@
 
 ## Environment
 
-- Python 3.9 or newer, PyTorch 2.0 or newer, NumPy, SciPy; Matplotlib and torchvision for the experiments and figures.
+- Python 3.9 or newer, PyTorch 2.0 or newer, NumPy, SciPy; torchvision for the experiments.
 - `python -m pip install -e ".[experiments,dev]"` installs the package and everything the scripts use.
 - The optimizer runs on CPU and GPU. In the experiments the frozen classifier runs on one GPU per job and the
   optimizer states of the doubly stochastic variables stay on the CPU in double precision (`--opt_device cpu`).
@@ -24,7 +24,6 @@ bash scripts/quick_start.sh                # frozen CIFAR-10 classifier, 64 shuf
 | Recovering latent patch permutations, eight methods, six settings | same script: `experiments/jobs_final_v3.txt` | `final_v3/*.json` |
 | Ablations | same job list; `experiments/jobs_relaxed_only.txt` | `abl_v3/*.json`, `wave_p1/*.json` |
 | Main and ablation tables | `python scripts/summarize_results.py` | standard output |
-| Figures and LaTeX tables of the paper | `bash scripts/reproduce_figures.sh` | `figures/output/` |
 | Runs of the earlier protocol | `bash scripts/reproduce_legacy.sh` | `final/*.json` |
 
 Every line of a job list is `<marker.json> <command>`; `experiments/loadqueue.py` starts the jobs while the machine has

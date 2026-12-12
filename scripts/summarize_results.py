@@ -3,10 +3,10 @@
 Main table: for every method and each of the three large settings, the test accuracy (%) of the rounded
 permutation at the evaluation with the best validation accuracy over the method's step sizes and evaluations, among
 the evaluations of the relaxed phase and among all evaluations of the run, read from results/final_v3 by the
-selection rule of the paper (figures/results_v3.py), with their mean and the reference runs of results/final_v3/ref
+selection rule of the paper (scripts/results_v3.py), with their mean and the reference runs of results/final_v3/ref
 (shuffled images, true permutation) as the first two rows. Second table: the settings with n = 64 patches, whole
 run. Ablation table (shown once results/abl_v3 holds results):
-the variants of figures/make_ablation_v3.py, selected the same way over the two step sizes that the full method
+the variants of scripts/ablation_v3.py, selected the same way over the two step sizes that the full method
 keeps. A cell whose runs have not all finished shows 'running'.
 
     python scripts/summarize_results.py                  # plain-text tables with the progress of unfinished cells
@@ -20,9 +20,9 @@ import re
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-sys.path.insert(0, os.path.join(HERE, '..', 'figures'))
+sys.path.insert(0, HERE)
 import results_v3 as R  # noqa: E402  (selection rule and settings of the paper)
-import make_ablation_v3 as A  # noqa: E402  (ablation variants of the paper)
+import ablation_v3 as A  # noqa: E402  (ablation variants of the paper)
 
 RUNNING = 'running'
 MNAME = {'proj_adam': 'Projected Adam', 'radam': 'Riemannian Adam', 'md': 'Mirror descent',
@@ -149,10 +149,8 @@ def html_large(rows):
 
 
 def abl_label(lab, md):
-    lab = lab.replace(r'\our{}', 'ROAM').replace(r'\ours{}', 'ROAM')
-    lab = re.sub(r'\$\\beta_1\s*=\s*([0-9.]+)\$', (lambda m: f'β<sub>1</sub> = {m.group(1)}') if md else
-                 (lambda m: f'beta1 = {m.group(1)}'), lab)
-    return lab.replace('$', '').replace('\\', '')
+    """Row label of the ablation table: beta1 as a subscript in Markdown."""
+    return lab.replace('beta1 = ', 'β<sub>1</sub> = ') if md else lab
 
 
 def abl_runs(src, method, d, g, req, forb, lrs):

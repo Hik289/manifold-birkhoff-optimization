@@ -16,7 +16,7 @@ import numpy as np
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
 sys.path.insert(0, os.path.join(ROOT, 'src'))
-sys.path.insert(0, os.path.join(ROOT, 'figures'))
+sys.path.insert(0, os.path.join(ROOT, 'scripts'))
 from roam import bkopt  # noqa: E402
 import results_v3 as R  # noqa: E402
 

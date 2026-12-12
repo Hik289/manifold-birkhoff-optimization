@@ -11,5 +11,3 @@ __pycache__/
 /abl_v3/
 /wave_p1/
 /runs/
-/figures/output/*
-!/figures/output/.gitkeep
