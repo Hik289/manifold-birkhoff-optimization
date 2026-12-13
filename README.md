@@ -45,13 +45,13 @@ moments, and moves along an exact geodesic computed by a few warm-started Sinkho
 
 ## Method
 
-ROAM optimizes over the couplings with positive margins $a\in\mathbb R^m$ and $b\in\mathbb R^n$ of equal sum,
+ROAM optimizes over the couplings with positive margins $a\in ℝ^m$ and $b\in ℝ^n$ of equal sum,
 
 ```math
-\mathcal U(a,b)=\{X\in\mathbb R^{m\times n}:\ X>0,\ X\mathbf 1=a,\ X^\top\mathbf 1=b\},\qquad g_X(U,V)=\sum_{ij}\frac{U_{ij}V_{ij}}{X_{ij}},
+𝒰(a,b)=\{X\in ℝ^{m\times n}:\ X>0,\ X𝟏=a,\ X^\top 𝟏=b\},\qquad g_X(U,V)=\sum_{ij}\frac{U_{ij}V_{ij}}{X_{ij}},
 ```
 
-with the Fisher metric $g$. For $a=b=\mathbf 1$ these are the doubly stochastic matrices, the usual relaxation of
+with the Fisher metric $g$. For $a=b=𝟏$ these are the doubly stochastic matrices, the usual relaxation of
 permutations; a learned $X$ is rounded to a permutation by the Hungarian method.
 
 <p align="center">
@@ -60,7 +60,7 @@ permutations; a learned $X$ is rounded to a permutation by the Hungarian method.
   <sub><b>A ROAM step on the Fisher embedding.</b> (a) The Fisher gauge keeps the tangent part of the embedded gradient.<br>(b) The second moment turns the momentum (dashed) into a straight step in the flat odds-ratio chart.<br>(c) The chart maps this step to the dual geodesic (orange), whose endpoint a few Sinkhorn sweeps reach.</sub>
 </p>
 
-**Odds-ratio chart.** Every $X\in\mathcal U(a,b)$ is the Sinkhorn scaling $X=S(\exp\Theta)$ of a unique matrix
+**Odds-ratio chart.** Every $X\in 𝒰(a,b)$ is the Sinkhorn scaling $X=S(\exp\Theta)$ of a unique matrix
 $\Theta$ with zero row and column sums. $\Theta$ carries the log odds ratios $\log(X_{ij}X_{kl}/(X_{il}X_{kj}))$ of
 $X$, which Sinkhorn scaling leaves unchanged. The chart is global and dually flat: the adaptive moments are plain
 matrices, and a straight step in $\Theta$ is an exact geodesic of the dual connection.
@@ -69,26 +69,22 @@ matrices, and a straight step in $\Theta$ is an exact geodesic of the dual conne
 ROAM fixes them by a least-squares fit of row and column effects with cell weights $X_{ij}$:
 
 ```math
-\widehat G=G-\alpha\oplus\beta,\qquad (X\odot\widehat G)\,\mathbf 1=0,\qquad (X\odot\widehat G)^\top\mathbf 1=0 .
+\widehat G=G-\alpha\oplus\beta,\qquad (X\odot\widehat G)\,𝟏=0,\qquad (X\odot\widehat G)^\top 𝟏=0 .
 ```
 
 Then $X\odot\widehat G$ is the Riemannian gradient, and for a linear loss near a permutation $\widehat G$ is the matrix
 of reduced costs of the assignment problem.
 
-**One step.** Given the Euclidean gradient $G_t$ at $X_t$,
+**One step.** Given the Euclidean gradient $G_t$ at $X_t$, ROAM takes the three steps of the figure:
 
-```math
-\begin{aligned}
-\widehat G_t&=G_t-\alpha_t\oplus\beta_t, &&\text{Fisher gauge: three warm-started centring sweeps,}\\
-m_t&=\beta_1m_{t-1}+(1-\beta_1)\,\widehat G_t, &&\text{first moment, no transport,}\\
-v_t&=\beta_2v_{t-1}+(1-\beta_2)\,\widehat G_t\odot\widehat G_t, &&\text{second moment, no transport,}\\
-\Theta_{t+1}&=\mathsf C\big(\Theta_t-\eta_t\,\hat m_t\oslash(\sqrt{\hat v_t}+\epsilon)\big), &&\text{step in the chart,}\\
-X_{t+1}&=S(\exp\Theta_{t+1}), &&\text{ten warm-started Sinkhorn sweeps,}
-\end{aligned}
-```
+- **(a) Fisher gauge.** $\widehat G_t=G_t-\alpha_t\oplus\beta_t$, by three warm-started centring sweeps.
+- **(b) Adaptive moments.** $m_t=\beta_1m_{t-1}+(1-\beta_1)\widehat G_t$ and
+  $v_t=\beta_2v_{t-1}+(1-\beta_2)\widehat G_t\odot\widehat G_t$, kept as plain matrices with no transport.
+- **(c) Dual step.** $\Theta_{t+1}=𝖢\big(\Theta_t-\eta_t\hat m_t\oslash(\sqrt{\hat v_t}+\epsilon)\big)$ and
+  $X_{t+1}=S(\exp\Theta_{t+1})$, by ten warm-started Sinkhorn sweeps.
 
-where $\hat m_t,\hat v_t$ are the bias-corrected moments and $\mathsf C$ removes the row and column means. The defaults
-are those of the paper: $\beta_1=0$, $\beta_2=0.999$ and $\epsilon=10^{-8}$.
+Here $\hat m_t,\hat v_t$ are the bias-corrected moments and $𝖢$ removes the row and column means. The defaults are
+those of the paper: $\beta_1=0$, $\beta_2=0.999$ and $\epsilon=10^{-8}$.
 
 ## Installation
 
