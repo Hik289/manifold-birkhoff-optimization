@@ -21,7 +21,7 @@
 > dual geodesic computed by warm-started Sinkhorn sweeps, and every iterate keeps the prescribed margins.
 
 <p align="center">
-  <img src="assets/fig1_roam.png" width="100%" alt="One step of ROAM, Figure 1 of the paper, in four panels and an inset. Sinkhorn chart: the iterate is kept in odds-ratio coordinates Theta_t, with X_t = S(exp Theta_t). Reduced gradient: the Fisher gauge subtracts row and column offsets alpha plus beta from the Euclidean gradient G_t. Adaptive moments: m_t and v_t are plain matrices, kept without transport, and the direction u_t divides the bias-corrected first moment entrywise by the square root of the second plus epsilon. Dual step: X_{t+1} = S(X_t entrywise times exp(-eta_t u_t)) is an exact dual geodesic, and the next step starts from X_{t+1} with warm-started Sinkhorn and centring sweeps. Inset: in the Birkhoff polytope with n = 3, the dual steps of ROAM go from the barycentre towards the optimal vertex and stay inside, while a Euclidean step leaves the polytope.">
+  <img src="assets/fig1_roam_overview.png" width="85%" alt="One step of ROAM, Figure 1 of the paper, in two coordinate systems. (a) Odds-ratio coordinates: the ROAM step in the tangent space T, Theta_{t+1} = C(Theta_t - eta_t u_t), is a straight segment from Theta_t to Theta_{t+1}. (b) Transport polytope: the Sinkhorn chart Phi = S o exp maps it to an exact dual geodesic in U(a, b) from X_t to X_{t+1} = S(X_t entrywise times exp(-eta_t u_t)), and the grid lines of the chart become curves that end at the vertices. The polytope is drawn for 2 x 3 couplings with uniform marginals.">
 </p>
 
 ## 📌 At A Glance
