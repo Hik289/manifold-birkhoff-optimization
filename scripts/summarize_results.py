@@ -3,8 +3,8 @@
 Main table: for every method and each of the three large settings, the test accuracy (%) of the rounded
 permutation at the evaluation with the best validation accuracy over the method's step sizes and evaluations, among
 the evaluations of the relaxed phase and among all evaluations of the run, read from results/final_v3 by the
-selection rule of the paper (scripts/results_v3.py), with their mean and the reference runs of results/final_v3/ref
-(shuffled images, true permutation) as the first two rows. Second table: the settings with n = 64 patches, whole
+selection rule of the paper (scripts/results_v3.py), with the reference runs of results/final_v3/ref (shuffled
+images, true permutation) as the first two rows. Second table: the settings with n = 64 patches, whole
 run. Ablation table (shown once results/abl_v3 holds results):
 the variants of scripts/ablation_v3.py, selected the same way over the two step sizes that the full method
 keeps. A cell whose runs have not all finished shows 'running'.
@@ -79,17 +79,18 @@ def phase_block(settings, phase, with_mean):
 
 
 def fmt(v, c, m, B, style):
-    """One method cell: bold for the best method, underlined for the best baseline (complete columns only)."""
+    """One method cell: bold for the best method, underlined (HTML only) for the best baseline, as in the paper; a
+    baseline that is also the best method gets both (complete columns only)."""
     if v is None:
         return RUNNING
     s = f'{v:.1f}'
     if not B['complete'][c] or style == 'text':
         return s
-    if abs(v - B['best'][c]) < 1e-9:
-        return f'<b>{s}</b>' if style == 'html' else f'**{s}**'
-    if m != 'ours' and abs(v - B['base'][c]) < 1e-9:
-        return f'<ins>{s}</ins>' if style == 'html' else s
-    return s
+    best = abs(v - B['best'][c]) < 1e-9
+    if style != 'html':
+        return f'**{s}**' if best else s
+    s = f'<b>{s}</b>' if best else s
+    return f'<ins>{s}</ins>' if m != 'ours' and abs(v - B['base'][c]) < 1e-9 else s
 
 
 def gain_cell(c, B):
@@ -100,9 +101,9 @@ def gain_cell(c, B):
 
 
 def large_table(style):
-    """Rows of the main table: the three large settings and their mean, after the relaxed phase and after the whole
-    run, as in the paper. Each row: label, then the cells of the relaxed phase, then those of the whole run."""
-    blocks = [phase_block(R.LARGE, ph, True) for ph in ('relaxed', 'all')]
+    """Rows of the main table: the three large settings after the relaxed phase and after the whole run, as in the
+    paper. Each row: label, then the cells of the relaxed phase, then those of the whole run."""
+    blocks = [phase_block(R.LARGE, ph, False) for ph in ('relaxed', 'all')]
     rows = []
     for which, label in REFS:
         cells = [RUNNING if v is None else f'{v:.1f}' for B in blocks for v in B['refs'][which]]
@@ -136,11 +137,11 @@ def html_large(rows):
     """The main table as HTML (two header rows), so that GitHub renders the two phases side by side."""
     th = lambda s, a='': f'<th{a}>{s}</th>'
     nb = lambda s: s.replace('-', '&#8209;')                     # no line break inside F-MNIST, CIFAR-10
-    sub = ''.join(th(f'{nb(R.DATA_NAME[d])}<br><sub>n&nbsp;=&nbsp;{g * g}</sub>') for d, g in R.LARGE) + th('Mean')
+    sub = ''.join(th(f'{nb(R.DATA_NAME[d])}<br><sub>n&nbsp;=&nbsp;{g * g}</sub>') for d, g in R.LARGE)
+    span = f' colspan="{len(R.LARGE)}"'
     out = ['<table>', '<thead>',
            '<tr>' + th('Method', ' rowspan="2" align="left"') +
-           th('Relaxed phase (epochs 1–999)', ' colspan="4"') +
-           th('Whole run (epochs 1–2000)', ' colspan="4"') + '</tr>',
+           th('Relaxed phase (epochs 1–999)', span) + th('Whole run (epochs 1–2000)', span) + '</tr>',
            '<tr>' + sub + sub + '</tr>', '</thead>', '<tbody>']
     for kind, label, cells in rows:
         name = {'ref': f'<i>{label}</i>', 'ours': f'<b>{label}</b>', 'gain': f'<i>{label}</i>'}.get(kind, label)
@@ -240,7 +241,7 @@ def main():
         return
     print('Recovering latent patch permutations: test accuracy (%) of the rounded permutation at the best-validation '
           f'checkpoint ({os.path.relpath(os.path.join(R.RAW, R.SRC))})')
-    names = [f'{R.DATA_NAME[d]} n={g * g}' for d, g in R.LARGE] + ['Mean']
+    names = [f'{R.DATA_NAME[d]} n={g * g}' for d, g in R.LARGE]
     heads = [f'relaxed: {h}' for h in names] + [f'whole run: {h}' for h in names]
     print(text(heads, [[label] + cells for _, label, cells in large], ['Method']))
     print(f'{l_done} of {l_all} method-phase-setting cells complete')

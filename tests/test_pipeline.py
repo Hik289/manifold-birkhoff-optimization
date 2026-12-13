@@ -94,9 +94,9 @@ class TestResultTables(unittest.TestCase):
         self.assertEqual(len(rows), 2 + len(R.METHODS) + 1)                  # references, methods, gain
         for row in rows:
             cells = re.findall(r'<td align="right">(.*?)</td>', row)
-            self.assertEqual(len(cells), 2 * (len(R.LARGE) + 1))              # two phases, settings and mean
+            self.assertEqual(len(cells), 2 * len(R.LARGE))                    # two phases, three settings
             for c in cells:
-                self.assertRegex(c, r'^(<b>|<ins>)?([+−±-]?\d+\.\d|running|diverged)(</b>|</ins>)?$')
+                self.assertRegex(c, r'^(<ins>)?(<b>)?([+−±-]?\d+\.\d|running|diverged)(</b>)?(</ins>)?$')
         rows = blocks['SMALL'].splitlines()[2:]                              # settings with n = 64: Markdown
         self.assertEqual(len(rows), 2 + len(R.METHODS) + 1)
         for row in rows:
@@ -113,7 +113,8 @@ class TestReadme(unittest.TestCase):
         p = os.path.join(ROOT, 'README.md')
         if not os.path.exists(p):
             self.skipTest('README.md is not built')
-        code = re.search(r'## 🚀 Quick Start.*?```python\n(.*?)```', open(p, encoding='utf-8').read(), re.S).group(1)
+        text = open(p, encoding='utf-8').read()
+        code = re.search(r'^## Quick start\n.*?```python\n(.*?)```', text, re.S | re.M).group(1)
         tmp = tempfile.mkdtemp()
         try:
             script = os.path.join(tmp, 'quick_start.py')
